@@ -1003,3 +1003,47 @@ body.app--v5 { --st-pend-f: #fdeaea; --st-pend-t: #b42318; --st-sep-f: #fff3d1; 
 .dsh > * { min-width: 0; }
 .app--v5 .app-main, .app--v5 .tela { min-width: 0; }
 @media (max-width: 720px) { .tab-barra__fim { flex-wrap: wrap; } .tab-barra__fim > * { flex: 1 1 auto; justify-content: center; } .dsh__tab { padding: 16px 12px 12px !important; } }
+
+/* =====================================================================
+   v6 — correções: camadas dos menus do topo, seletor no padrão do design,
+   foco azul (no lugar do amarelo).
+   ===================================================================== */
+/* Menus do topo (atualizações, busca, conta) sempre acima dos cartões */
+.app--v5 .pc-topo { position: relative; z-index: 60; }
+.app--v5 .pop, .app--v5 .busca-res { z-index: 70; border-radius: 20px; background: rgba(255,255,255,.97); backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%); box-shadow: 0 30px 60px -24px rgba(24,45,100,.45); }
+.app--v5 .busca-res { top: calc(100% + 10px); padding: 8px; }
+.app--v5 .busca-res a { padding: 10px 12px; border-radius: 14px; color: var(--tinta); font-size: .88rem; font-weight: 500; }
+.app--v5 .busca-res a small { color: var(--tinta-3); font-weight: 400; }
+.app--v5 .busca-res a:hover, .app--v5 .busca-res a.is-foco { background: #eef4ff; }
+.app--v5 .busca-res p { padding: 12px; color: var(--tinta-3); }
+.app--v5 .pop { top: calc(100% + 10px); width: 300px; padding: 10px; }
+.app--v5 .pop__perfil { padding: 10px 10px 12px; margin-bottom: 4px; border: 0; }
+.app--v5 .pop__item { border-radius: 14px; }
+.app--v5 .pop__item:hover { background: #eef4ff; }
+
+/* Foco visível em azul, no padrão do painel (acessibilidade mantida) */
+.app--v5 :focus-visible { outline: 3px solid rgba(11,95,208,.5); outline-offset: 2px; border-radius: 12px; }
+.app--v5 .opcao input:focus-visible + .opcao__box { outline: 3px solid rgba(11,95,208,.5); }
+
+/* Seletor no padrão do design */
+.tem-sel-aberto { position: relative; z-index: 45 !important; }
+.sel { position: relative; display: inline-flex; vertical-align: middle; }
+.sel > select { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.sel__btn { display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; padding: 0 14px 0 16px; border: 0; border-radius: 999px; background: rgba(236,241,248,.95); color: var(--tinta); font-family: var(--sans); font-size: .88rem; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color .3s, box-shadow .3s; }
+.sel__btn:hover { background: #fff; }
+.sel__btn svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--tinta-2); transition: transform .4s var(--mola); }
+.sel.is-aberto .sel__btn { background: #fff; box-shadow: 0 0 0 2px rgba(11,95,208,.35); }
+.sel.is-aberto .sel__btn svg { transform: rotate(180deg); }
+.sel__txt { overflow: hidden; text-overflow: ellipsis; }
+.sel-pilula .sel__btn { min-height: 40px; padding-left: 0; background: transparent; }
+.sel-pilula .sel.is-aberto .sel__btn { box-shadow: none; background: transparent; }
+.sel--campo { display: flex; width: 100%; }
+.sel--campo .sel__btn { width: 100%; min-height: 46px; border-radius: 14px; background: var(--vidro-campo, #eef2f8); }
+.sel__lista { position: absolute; top: calc(100% + 8px); left: 0; z-index: 80; min-width: 100%; width: max-content; max-width: min(320px, 90vw); max-height: 300px; overflow-y: auto; padding: 6px; border-radius: 18px; background: rgba(255,255,255,.97); backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%); box-shadow: 0 30px 60px -24px rgba(24,45,100,.45); animation: pop .28s var(--mola); }
+.sel__lista--dir { left: auto; right: 0; }
+.sel__op { display: flex; align-items: center; width: 100%; min-height: 42px; padding: 0 14px; border: 0; border-radius: 12px; background: transparent; color: var(--tinta); font-family: var(--sans); font-size: .88rem; text-align: left; white-space: nowrap; cursor: pointer; transition: background-color .2s; }
+.sel__op:hover, .sel__op:focus-visible { background: #eef4ff; outline: none; }
+.sel__op[aria-selected="true"] { background: var(--marinho); color: #fff; font-weight: 600; }
+@media (max-width: 720px) { .tab-barra__fim .sel, .tab-barra__fim .sel__btn { width: 100%; } }
+
+.app--v5 #app-main:focus, .app--v5 #app-main:focus-visible { outline: none; }
