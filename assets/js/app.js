@@ -12,6 +12,7 @@
   // ---------- ícones (traço fino, como no vídeo) ----------
   const sv = (d, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 1.7}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const I = {
+    olho: sv('<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'),
     casa: sv('<path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>'),
     quadro: sv('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 13h4l2-3 3 5 2-3h7"/>'),
     calendario: sv('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
@@ -79,7 +80,9 @@
     fralda: `<path d="M4.5 9.5h23v4.5c0 6.2-4.7 10.5-11.5 10.5S4.5 20.2 4.5 14z" fill="#fff" ${L}/><path d="M4.5 9.5h23v3h-23z" fill="#c3c8d0"/><path d="M11 15c1.6 3.2 8.4 3.2 10 0" fill="none" ${L} stroke-linecap="round"/>`
   };
   // Foto em assets/img/itens/<categoria>.jpg; sem o arquivo, fica o desenho
-  const foto = cat => { const c = FOTO[cat] ? cat : "outro"; return `<span class="item-foto" aria-hidden="true"><svg viewBox="0 0 32 32">${FOTO[c]}</svg><img src="../assets/img/itens/${c}.jpg" alt="" loading="lazy" onerror="this.remove()"></span>`; };
+  const CAIXA = [["insulina regular", "insulina-regular"], ["insulina", "insulina-nph"], ["losartana", "losartana"], ["enalapril", "enalapril"], ["anlodipino", "anlodipino"], ["atenolol", "atenolol"], ["captopril", "captopril"], ["hidroclorotiazida", "hidroclorotiazida"], ["metformina", "metformina"], ["glibenclamida", "glibenclamida"], ["sinvastatina", "sinvastatina"], ["omeprazol", "omeprazol"], ["furosemida", "furosemida"], ["acido acetil", "aas"], ["aas ", "aas"], ["fralda", "fralda"]];
+  const caixaDe = (nome, cat) => { const t = String(nome || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "") + " "; const c = CAIXA.find(x => t.indexOf(x[0]) >= 0); return c ? c[1] : cat === "insulina" ? "insulina-nph" : cat === "fralda" ? "fralda" : null; };
+  const foto = (cat, nome) => { const cx = caixaDe(nome, cat); if (cx) return `<span class="item-foto item-foto--caixa" aria-hidden="true"><img src="../assets/img/remedios/${cx}.webp" alt="" loading="lazy" onerror="this.remove()"></span>`; const c = FOTO[cat] ? cat : "outro"; return `<span class="item-foto" aria-hidden="true"><svg viewBox="0 0 32 32">${FOTO[c]}</svg><img src="../assets/img/itens/${c}.jpg" alt="" loading="lazy" onerror="this.remove()"></span>`; };
   // Paciente com rótulo: iniciais e código do cadastro da unidade (RN03)
   const pacTxt = (p, comArea) => `<span title="Código do paciente no cadastro da unidade e iniciais. O MedKi não guarda o nome completo (RN03, LGPD).">Paciente ${p.id} (${esc(p.iniciais)})</span>${comArea ? " · Microárea " + esc(p.microarea) : ""}`;
   const relativo = d => { const m = Math.round((Date.now() - new Date(d)) / 6e4); if (m < 60) return "há " + Math.max(1, m) + " min"; const h = Math.round(m / 60); if (h < 24) return "há " + h + " h"; const dd = Math.round(h / 24); return dd === 1 ? "ontem" : "há " + dd + " dias"; };
@@ -137,9 +140,19 @@
     ];
   }
   function montaLado() {
-    const itens = [].concat(...itensNav().map(g => g[1]));
-    lado.innerHTML = `<div class="pilulas__trilho" id="lado-nav"><span class="pilulas__marca" id="pilula" aria-hidden="true"></span>` +
-      itens.map(it => `<a class="pilula" href="${it[0]}" data-rota="${it[1]}">${it[2]}${it[4] ? `<span class="pilula__n${it[5] ? " is-alerta" : ""}" aria-label="(${it[4]} ${it[5] ? "em atraso" : "em aberto"})">${it[4]}</span>` : ""}</a>`).join("") + `</div>`;
+    const farm = usuario.perfil === "farmacia";
+    lado.innerHTML = `<div class="sb__topo"><a class="sb__logo" href="../figma/index.html" aria-label="MedKi — ir para o site">MedKi</a><button class="sb__fecha" type="button" id="lado-fecha" aria-label="Fechar menu">${I.xis}</button></div>
+      <nav class="sb__nav" aria-label="Seções do painel"><div class="sb__lista" id="lado-nav"><span class="sb__marca" id="pilula" aria-hidden="true"></span>
+      ${itensNav().map(g => `<p class="sb__grupo">${g[0]}</p>` + g[1].map(it => `<a class="pilula sb__item" href="${it[0]}" data-rota="${it[1]}">${it[3]}<span>${it[2]}</span>${it[4] ? `<span class="pilula__n${it[5] ? " is-alerta" : ""}" aria-label="(${it[4]} ${it[5] ? "em atraso" : "em aberto"})">${it[4]}</span>` : ""}</a>`).join("")).join("")}</div></nav>
+      <div class="sb__fim">
+        <a class="sb__item" href="ajuda.html">${I.ajuda}<span>Ajuda</span></a>
+        <a class="sb__item" href="../figma/index.html">${I.grade}<span>Ir para o site</span></a>
+        <div class="sb__promo"><span class="sb__promo-ico">${farm ? I.relatorio : I.assist}</span><b>${farm ? "Relatório da unidade" : "Faltou um remédio?"}</b><p>${farm ? "Tempo de entrega, falhas por insumo e exportação em PDF ou CSV." : "Avise em até três passos e acompanhe a entrega por aqui."}</p><a class="sb__promo-btn" href="${farm ? "#/indicadores" : "#/falta/nova"}">${farm ? "Ver indicadores" : "Avisar falta"}</a></div>
+        <button class="sb__item" type="button" id="btn-sair">${I.sair}<span>Sair</span></button>
+      </div>`;
+    $("#btn-sair").addEventListener("click", sair);
+    $("#lado-fecha").addEventListener("click", fechaLado);
+    lado.addEventListener("click", e => { if (e.target.closest("a[href]")) fechaLado(); });
   }
   let pilulaPronta = false;
   function marcaLado(rota) {
@@ -159,11 +172,14 @@
   // ---------- barra superior ----------
   function montaBarra() {
     const ola = new Date().getHours() < 12 ? "Bom dia" : new Date().getHours() < 18 ? "Boa tarde" : "Boa noite";
-    barra.innerHTML = `<div class="ancora"><button class="ico-btn ico-btn--vidro" type="button" id="btn-sino" aria-label="Atualizações" aria-expanded="false">${I.sino}<span class="pontinho" id="sino-ponto" hidden></span></button></div>
-      <div class="ancora"><button class="eu-chip" type="button" id="btn-eu" aria-label="Sua conta: ${esc(usuario.nome)}" aria-expanded="false"><span class="avatar-eu" aria-hidden="true">${ini(usuario.nome)}</span><span class="eu-chip__txt"><small>${ola},</small><b>${esc(usuario.nome)}</b></span></button></div>`;
-    document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); const i = $("#busca-inp"); if (i) i.focus(); else location.hash = "#/"; } });
+    barra.innerHTML = `<label class="busca-app busca-app--topo" id="busca">${I.busca}<span class="sr-only">Buscar aviso</span><input id="busca-inp" type="search" placeholder="Buscar aviso, remédio ou paciente" autocomplete="off"></label>
+      <div class="ancora"><button class="ico-btn ico-btn--vidro" type="button" id="btn-sino" aria-label="Atualizações" aria-expanded="false">${I.sino}<span class="pontinho" id="sino-ponto" hidden></span></button></div>
+      <div class="ancora"><button class="eu-chip" type="button" id="btn-eu" aria-label="Sua conta: ${esc(usuario.nome)}" aria-expanded="false"><span class="avatar-eu" aria-hidden="true">${ini(usuario.nome)}</span><span class="eu-chip__txt"><b>${esc(usuario.nome)}</b><small>${esc(PERFIL[usuario.perfil])}</small></span><span class="eu-chip__seta" aria-hidden="true">${I.seta}</span></button></div>`;
+    ligaBusca();
+    $("#abre-lado").addEventListener("click", abreLado);
+    document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("#busca-inp").focus(); } });
     $("#btn-sino").addEventListener("click", e => { e.stopPropagation(); alternaPop($("#btn-sino"), popSino); });
-    $("#btn-eu").addEventListener("click", e => { e.stopPropagation(); alternaPop($("#btn-eu"), () => `<div class="pop__perfil"><b>${esc(usuario.nome)}</b>${esc(PERFIL[usuario.perfil])}${usuario.perfil === "acs" ? " · microárea " + esc(usuario.microarea) : ""}${usuario.responsavel ? " · responsável" : ""}<br>${esc(usuario.email || "")}<br><small id="sessao-resta">Sessão ativa</small></div><a class="pop__item" href="../figma/index.html"><span class="tarefa__ico">${I.grade}</span><span>Ir para o site<small>Página inicial do MedKi</small></span></a><a class="pop__item" href="ajuda.html"><span class="tarefa__ico">${I.ajuda}</span><span>Ajuda<small>Guias e perguntas frequentes</small></span></a><a class="pop__item" href="#" id="pop-sair"><span class="tarefa__ico">${I.sair}</span><span>Sair<small>Encerrar a sessão</small></span></a>`); const s = $("#pop-sair"); if (s) s.addEventListener("click", ev => { ev.preventDefault(); sair(); }); });
+    $("#btn-eu").addEventListener("click", e => { e.stopPropagation(); alternaPop($("#btn-eu"), () => `<div class="pop__perfil"><b>${esc(usuario.nome)}</b>${ola}! ${esc(PERFIL[usuario.perfil])}${usuario.perfil === "acs" ? " · microárea " + esc(usuario.microarea) : ""}${usuario.responsavel ? " · responsável" : ""}<br><small id="sessao-resta">Sessão ativa</small></div><a class="pop__item" href="ajuda.html"><span class="tarefa__ico">${I.ajuda}</span><span>Ajuda<small>Guias e perguntas frequentes</small></span></a><a class="pop__item" href="#" id="pop-sair"><span class="tarefa__ico">${I.sair}</span><span>Sair<small>Encerrar a sessão</small></span></a>`); const s = $("#pop-sair"); if (s) s.addEventListener("click", ev => { ev.preventDefault(); sair(); }); });
     document.addEventListener("click", e => { if (!e.target.closest(".pop")) fechaPops(); if (!e.target.closest("#busca")) { const r = $(".busca-res"); if (r) r.remove(); } });
   }
   function ligaBusca() {
@@ -261,115 +277,67 @@
   // ---------- telas ----------
   const R = {};
 
-  // Início (dashboard) — modelo de referência + RF13 (família/ACS), RF08/RF14/RF15 (farmácia)
-  let diaSel = null, desloc = 0;
-  const SEM = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-  const chaveDia = d => d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
-  function movimentos(vis, d) {
-    const k = chaveDia(d), ev = [];
-    vis.forEach(n => n.historico.forEach(h => { if (chaveDia(new Date(h.data)) === k) ev.push({ n, h }); }));
-    return ev.sort((a, b) => new Date(b.h.data) - new Date(a.h.data));
+  // Início (dashboard) — RF13 (família e Agente Comunitário de Saúde), RF08/RF14/RF15 (farmácia)
+  const tabDash = { busca: "", status: "", periodo: 30, pag: 1 };
+  const POR_PAG = 5;
+  const ORDEM = { "Pendente": 0, "Em separação": 1, "Saiu para entrega": 2, "Entregue": 3, "Cancelada": 4 };
+  function linhasDash(vis) {
+    const ini = Date.now() - tabDash.periodo * 864e5, q = tabDash.busca.toLowerCase();
+    return vis.filter(n => (D.emAberto(n) || new Date(n.criadoEm) >= ini) && (!tabDash.status || (tabDash.status === "atraso" ? D.emAtraso(n) : n.status === tabDash.status)) && (!q || (n.insumo + " " + n.id + " " + n.pacienteId + " " + (D.paciente(n.pacienteId) || {}).iniciais).toLowerCase().indexOf(q) >= 0))
+      .sort((a, b) => (D.emAberto(b) - D.emAberto(a)) || (D.emAberto(a) ? (b.prioridade.total - a.prioridade.total) || (new Date(a.criadoEm) - new Date(b.criadoEm)) : new Date(b.criadoEm) - new Date(a.criadoEm)));
   }
-  function faixaDias(vis) {
-    const hoje = new Date(); hoje.setHours(12, 0, 0, 0);
-    const base = new Date(hoje); base.setDate(base.getDate() - 5 + desloc * 7);
-    const dias = Array.from({ length: 12 }, (_, i) => { const d = new Date(base); d.setDate(base.getDate() + i); return d; });
-    if (!diaSel) diaSel = hoje;
-    const mes = dias[5].toLocaleDateString("pt-BR", { month: "long" });
-    return `<div class="dias__topo"><label class="busca-app busca-app--dash" id="busca">${I.busca}<span class="sr-only">Buscar aviso</span><input id="busca-inp" type="search" placeholder="Buscar aviso, paciente ou protocolo" autocomplete="off"></label>
-      <div class="dias__mes"><button class="seta-redonda" type="button" data-semana="-1" aria-label="Semana anterior">${I.volta}</button><b>${mes.charAt(0).toUpperCase() + mes.slice(1)}</b><button class="seta-redonda" type="button" data-semana="1" aria-label="Próxima semana">${I.seta}</button></div></div>
-      <div class="dias__faixa" role="group" aria-label="Escolha um dia para ver a movimentação">${dias.map((d, i) => { const tem = movimentos(vis, d).length, on = chaveDia(d) === chaveDia(diaSel), eh = chaveDia(d) === chaveDia(hoje); return `<button class="dia${on ? " is-on" : ""}${eh ? " is-hoje" : ""}" type="button" data-dia="${d.toISOString()}" aria-pressed="${on}" aria-label="${d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}${tem ? ", " + tem + " movimentação(ões)" : ""}" style="--i:${i}"><span>${SEM[d.getDay()]}</span><b>${String(d.getDate()).padStart(2, "0")}</b>${tem ? '<i aria-hidden="true"></i>' : ""}</button>`; }).join("")}</div>`;
-  }
-  function grafico(vis) {
-    const N = 10, fim = new Date(); fim.setHours(23, 59, 59, 999);
-    const sem = Array.from({ length: N }, (_, i) => { const a = new Date(fim); a.setDate(fim.getDate() - (N - i) * 7 + 1); a.setHours(0, 0, 0, 0); const b = new Date(a); b.setDate(a.getDate() + 7); return [a, b]; });
-    const conta = f => sem.map(([a, b]) => vis.filter(n => { const d = f(n); return d && d >= a && d < b; }).length);
-    const avisos = conta(n => new Date(n.criadoEm)), entregas = conta(entregaEm);
-    const topo = Math.max(4, Math.ceil(Math.max(...avisos, ...entregas) / 4) * 4);
-    const W = 640, H = 220, px = i => 8 + i * (W - 16) / (N - 1), py = v => H - 10 - v / topo * (H - 30);
-    const curva = arr => arr.map((v, i) => [px(i), py(v)]).reduce((acc, p, i, a) => { if (!i) return `M${p[0]},${p[1]}`; const q = a[i - 1], cx = (q[0] + p[0]) / 2; return acc + ` C${cx},${q[1]} ${cx},${p[1]} ${p[0]},${p[1]}`; }, "");
-    const area = arr => curva(arr) + ` L${px(N - 1)},${H} L${px(0)},${H} Z`;
-    const rot = sem.map(([a]) => a.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }));
-    const desc = `Últimas ${N} semanas: ${avisos.reduce((x, y) => x + y, 0)} avisos registrados e ${entregas.reduce((x, y) => x + y, 0)} entregas.`;
-    return `<div class="graf" data-graf='${JSON.stringify({ avisos, entregas, rot })}'>
-      <div class="graf__eixo" aria-hidden="true">${[topo, topo * .75, topo / 2, topo / 4, 0].map(v => `<span>${Math.round(v)}</span>`).join("")}</div>
-      <div class="graf__area"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${desc}">
-        <defs><linearGradient id="g-av" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1287ff" stop-opacity=".22"/><stop offset="1" stop-color="#1287ff" stop-opacity="0"/></linearGradient>
-        <linearGradient id="g-en" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16a06a" stop-opacity=".2"/><stop offset="1" stop-color="#16a06a" stop-opacity="0"/></linearGradient></defs>
-        ${[0, .25, .5, .75, 1].map(f => `<line x1="0" x2="${W}" y1="${10 + f * (H - 20)}" y2="${10 + f * (H - 20)}" class="graf__guia"/>`).join("")}
-        <path d="${area(entregas)}" fill="url(#g-en)" class="graf__fill"/><path d="${area(avisos)}" fill="url(#g-av)" class="graf__fill"/>
-        <path d="${curva(entregas)}" class="graf__linha graf__linha--en"/><path d="${curva(avisos)}" class="graf__linha graf__linha--av"/>
-      </svg>${entregas.map((v, i) => `<span class="graf__pt graf__pt--en" style="left:${px(i) / W * 100}%;top:${py(v) / H * 100}%;--i:${i}"></span>`).join("")}${avisos.map((v, i) => `<span class="graf__pt graf__pt--av" style="left:${px(i) / W * 100}%;top:${py(v) / H * 100}%;--i:${i}"></span>`).join("")}<span class="graf__mira" aria-hidden="true"></span><div class="graf__dica" aria-hidden="true"></div></div>
-      <div class="graf__rot" aria-hidden="true">${rot.map((r, i) => `<span${i % 2 ? ' class="so-largo"' : ""}>${r}</span>`).join("")}</div></div>`;
-  }
-  function ligaGrafico() {
-    const g = $(".graf", tela); if (!g) return;
-    const d = JSON.parse(g.dataset.graf), area = $(".graf__area", g), mira = $(".graf__mira", g), dica = $(".graf__dica", g), N = d.avisos.length;
-    const mostra = x => {
-      const r = area.getBoundingClientRect(), i = Math.max(0, Math.min(N - 1, Math.round((x - r.left - r.width * 8 / 640) / (r.width * (624 / 640) / (N - 1)))));
-      const left = r.width * (8 + i * 624 / (N - 1)) / 640;
-      mira.style.left = left + "px"; mira.classList.add("is-on");
-      dica.innerHTML = `<small>Semana de ${d.rot[i]}</small><p><i class="av"></i><b>${d.avisos[i]}</b> avisos</p><p><i class="en"></i><b>${d.entregas[i]}</b> entregas</p>`;
-      dica.style.left = Math.min(r.width - 150, left + 12) + "px"; dica.classList.add("is-on");
-    };
-    area.addEventListener("pointermove", e => mostra(e.clientX));
-    area.addEventListener("pointerleave", () => { mira.classList.remove("is-on"); dica.classList.remove("is-on"); });
-  }
-  function listaDia(vis) {
-    const ev = movimentos(vis, diaSel || new Date());
-    const titulo = chaveDia(diaSel || new Date()) === chaveDia(new Date()) ? "Movimentação de hoje" : "Movimentação de " + (diaSel || new Date()).toLocaleDateString("pt-BR", { day: "2-digit", month: "long" });
-    return `<h3 class="mov__t">${titulo}</h3><div class="mov__lista">${ev.length ? ev.slice(0, 4).map(x => `<a class="mov" href="#/aviso/${x.n.id}">${foto(x.n.categoria)}<span class="mov__txt"><b>${esc(x.n.insumo)}</b><small>Paciente ${esc(x.n.pacienteId)} · ${new Date(x.h.data).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small></span>${st(x.h.status)}<span class="seta-redonda seta-redonda--p" aria-hidden="true">${I.seta}</span></a>`).join("") : `<p class="mov__vazio">Nenhuma movimentação neste dia.</p>`}</div>`;
+  function tabelaDash(vis) {
+    const todas = linhasDash(vis), pags = Math.max(1, Math.ceil(todas.length / POR_PAG));
+    tabDash.pag = Math.min(tabDash.pag, pags);
+    const pg = todas.slice((tabDash.pag - 1) * POR_PAG, tabDash.pag * POR_PAG);
+    const nums = []; for (let i = 1; i <= pags; i++) if (i === 1 || i === pags || Math.abs(i - tabDash.pag) <= 1) nums.push(i); else if (nums[nums.length - 1] !== "…") nums.push("…");
+    return `<div class="tab-wrap"><table class="tab-app tab-dash"><thead><tr><th>Protocolo</th><th>Remédio ou insumo</th><th class="ocultar-m">Paciente</th><th class="ocultar-m">Sem o remédio</th><th class="ocultar-m">Prioridade</th><th>Status</th><th>Ações</th></tr></thead><tbody>
+      ${pg.length ? pg.map(n => { const p = D.paciente(n.pacienteId) || {}; const ab = D.emAberto(n); return `<tr data-a="linha"><td class="mono">${n.id}</td><td><a class="cel-item" href="#/aviso/${n.id}">${foto(n.categoria, n.insumo)}<span><b>${esc(n.insumo)}</b><small>${esc(D.CATEGORIAS[n.categoria] ? D.CATEGORIAS[n.categoria].nome : "")}</small></span></a></td><td class="ocultar-m"><span class="cel-pac"><b>${esc(n.pacienteId)}</b><small>${esc(p.iniciais || "")}${p.microarea ? " · microárea " + esc(p.microarea) : ""}</small></span></td><td class="ocultar-m">${ab ? `<span class="${D.emAtraso(n) ? "txt-alerta" : ""}">${n.diasSem} ${n.diasSem === 1 ? "dia" : "dias"}</span>` : "—"}</td><td class="ocultar-m">${ab ? `<b class="pts">${n.prioridade.total}</b> <small class="pts-n">${D.nivel(n.prioridade.total)}</small>` : "—"}</td><td>${st(n.status)}${D.emAtraso(n) ? `<span class="st st--atraso">Em atraso</span>` : ""}</td><td><span class="acoes-ico"><a class="acao-ico" href="#/aviso/${n.id}" aria-label="Ver aviso ${n.id}" title="Ver detalhes">${I.olho || I.seta}</a>${D.podeCancelar(n, usuario) ? `<button class="acao-ico acao-ico--perigo" type="button" data-cancelar="${n.id}" aria-label="Cancelar aviso ${n.id}" title="Cancelar aviso">${I.xis}</button>` : ""}</span></td></tr>`; }).join("") : `<tr><td colspan="7"><div class="vazio"><b>Nenhum aviso com esses filtros</b>Mude a busca, o status ou o período.</div></td></tr>`}
+      </tbody></table></div>
+      <div class="pagina"><span>Mostrando <b>${pg.length}</b> de <b>${todas.length}</b></span><nav aria-label="Páginas"><button type="button" class="pag" data-pag="${tabDash.pag - 1}" ${tabDash.pag === 1 ? "disabled" : ""} aria-label="Página anterior">${I.volta}</button>${nums.map(n => n === "…" ? `<span class="pag pag--r">…</span>` : `<button type="button" class="pag${n === tabDash.pag ? " is-on" : ""}" data-pag="${n}" aria-label="Página ${n}"${n === tabDash.pag ? ' aria-current="page"' : ""}>${n}</button>`).join("")}<button type="button" class="pag" data-pag="${tabDash.pag + 1}" ${tabDash.pag === pags ? "disabled" : ""} aria-label="Próxima página">${I.seta}</button></nav></div>`;
   }
   R.inicio = () => {
-    const vis = D.visiveis(usuario), abertos = D.fila(vis.filter(D.emAberto)), atras = abertos.filter(n => D.emAtraso(n));
-    const ent = vis.filter(n => n.status === "Entregue"), tempos = ent.map(diasEntrega).filter(x => x != null);
-    const media = tempos.length ? tempos.reduce((a, b) => a + b, 0) / tempos.length : 0, noPrazo = tempos.filter(x => x <= 7).length, pct = tempos.length ? Math.round(noPrazo / tempos.length * 100) : 0;
-    const farm = usuario.perfil === "farmacia", cont = s => abertos.filter(n => n.status === s).length;
-    const horaUlt = (() => { const e = eventos()[0]; return e ? relativo(e.h.data) : "sem registros"; })();
-    const tiles = farm ? [
-      ["t1", I.lista, "Na fila", abertos.length, abertos.length === 1 ? "aviso" : "avisos", "#/fila", "por prioridade"],
-      ["t2", I.alerta, "Em atraso", atras.length, "", "#/fila", "prazo RN08"],
-      ["t3", I.caminhao, "Entregues em 7 dias", pct, "%", "#/indicadores", "meta da unidade"]
-    ] : [
-      ["t1", I.doc, "Em aberto", abertos.length, abertos.length === 1 ? "aviso" : "avisos", "#/avisos", horaUlt],
-      ["t2", I.caminhao, "A caminho", cont("Saiu para entrega"), "", "#/avisos", "saiu para entrega"],
-      ["t3", I.ok, "Entregues no prazo", pct, "%", "#/historico", "até 7 dias"]
+    const vis = D.visiveis(usuario), abertos = D.fila(vis.filter(D.emAberto)), atras = abertos.filter(n => D.emAtraso(n)), farm = usuario.perfil === "farmacia";
+    const semana = Date.now() - 7 * 864e5, semana2 = Date.now() - 14 * 864e5, cont = s => abertos.filter(n => n.status === s).length;
+    const ent30 = vis.filter(n => n.status === "Entregue" && entregaEm(n) && Date.now() - entregaEm(n) < 30 * 864e5), t30 = ent30.map(diasEntrega), ok30 = t30.filter(x => x <= 7).length, pct30 = t30.length ? Math.round(ok30 / t30.length * 100) : 0;
+    const stats = [
+      ["neutro", I.caixa, farm ? "Avisos na fila" : "Avisos em aberto", abertos.length, farm ? "#/fila" : "#/avisos"],
+      ["amarelo", I.relogio, farm ? "Aguardando 1ª resposta" : "Aguardando a farmácia", cont("Pendente"), farm ? "#/fila" : "#/avisos"],
+      ["vermelho", I.alerta, "Em atraso", atras.length, farm ? "#/fila" : "#/avisos"]
     ];
-    const urg = abertos[0], prox = abertos.filter(n => n.prazoEntregaEm).sort((a, b) => new Date(a.prazoEntregaEm) - new Date(b.prazoEntregaEm))[0];
-    const estado = atras.length ? ["Atenção", "aviso"] : ["Em dia", "ok"];
-    const ehHero = farm ? "A fila da unidade" : "O tratamento";
-    tela.innerHTML = `<div class="dash">
-      <div class="dash__stats">${tiles.map((t, i) => `<a class="tile tile--${t[0]}" href="${t[5]}" data-a><span class="tile__ico">${t[1]}</span><span class="tile__rot">${t[2]}</span><span class="tile__val"><b data-num="${t[3]}">${t[3]}</b><small>${t[4]}</small></span><span class="tile__ex">${t[6]}</span></a>`).join("")}</div>
-      <section class="vidro dash__dias" data-a aria-label="Calendário de movimentação">${faixaDias(vis)}</section>
-      <section class="vidro dash__hero" data-a aria-labelledby="hero-t">
-        <div class="hero-p__topo"><h2 id="hero-t"><span>Acompanhe</span>${ehHero} <b>sem parar</b></h2><div class="hero-p__pct"><b><span data-num="${pct}">${pct}</span>%</b><span class="chip-est chip-est--${estado[1]}">${estado[0]}</span><small>entregas em até 7 dias</small></div></div>
-        <div class="hero-p__arte"><img src="../assets/img/mao-figma.webp" alt="" loading="lazy">
-          <a class="rotulo-l rotulo-l--1" href="#/avisos"><span>Pendente</span><b>${cont("Pendente")}</b><i></i></a>
-          <a class="rotulo-l rotulo-l--2" href="#/avisos"><i></i><span>Em separação</span><b>${cont("Em separação")}</b></a>
-          <a class="rotulo-l rotulo-l--3" href="#/avisos"><span>Saiu para entrega</span><b>${cont("Saiu para entrega")}</b><i></i></a>
-        </div>
-        <p class="hero-p__rodape">Tempo médio até a entrega: <b>${num(media, 1)} dias</b>${atras.length ? ` · <b class="txt-alerta">${atras.length} em atraso</b>` : ""}</p>
+    const urg = abertos[0], catUrg = urg ? urg.categoria : null;
+    const cats = Object.keys(D.CATEGORIAS).map(k => { const ab = abertos.filter(n => n.categoria === k).length, novos = vis.filter(n => n.categoria === k && new Date(n.criadoEm) >= semana).length, antes = vis.filter(n => n.categoria === k && new Date(n.criadoEm) >= semana2 && new Date(n.criadoEm) < semana).length; return { k, ab, novos, delta: novos - antes }; });
+    const exemplo = { insulina: "Insulina NPH", antihipertensivo: "Losartana", fralda: "Fralda geriátrica", outro: "Omeprazol" };
+    const status = [
+      ["pendente", "Pendente", cont("Pendente"), "1ª resposta em até 2 dias úteis", I.relogio],
+      ["separacao", "Em separação", cont("Em separação"), "a farmácia está preparando", I.caixa],
+      ["saiu", "Saiu para entrega", cont("Saiu para entrega"), "a caminho do domicílio", I.caminhao],
+      ["entregue", "Entregues", ent30.length, pct30 + "% em até 7 dias · 30 dias", I.ok]
+    ];
+    tela.innerHTML = `<div class="dsh">
+      <div class="dsh__stats">${stats.map(c => `<a class="stat vidro stat--${c[0]}" href="${c[4]}" data-a><span class="stat__ico">${c[1]}</span><span><small>${c[2]}</small><b data-num="${c[3]}">${c[3]}</b></span></a>`).join("")}</div>
+      <section class="dsh__bloco" aria-labelledby="t-cat"><h2 class="dsh__t" id="t-cat">Faltas por tipo de insumo <small>avisos em aberto · peso na fila (RN05)</small></h2>
+        <div class="dsh__grade">${cats.map(c => `<a class="cat${c.k === catUrg ? " cat--destaque" : " vidro"}" href="${farm ? "#/fila" : "#/avisos"}" data-a><span class="cat__topo"><span>${esc(D.CATEGORIAS[c.k].nome)}</span><small>peso ${D.CATEGORIAS[c.k].peso}</small></span><span class="cat__meio"><b data-num="${c.ab}">${c.ab}</b>${foto(c.k, exemplo[c.k])}</span><span class="cat__base"><span class="tend tend--${c.delta > 0 ? "sobe" : c.delta < 0 ? "desce" : "igual"}">${c.delta > 0 ? "↗ +" + c.delta : c.delta < 0 ? "↘ " + c.delta : "= 0"}</span>${c.novos} ${c.novos === 1 ? "novo" : "novos"} nos últimos 7 dias</span></a>`).join("")}</div></section>
+      <section class="dsh__bloco" aria-labelledby="t-st"><h2 class="dsh__t" id="t-st">Etapas da entrega <small>ciclo de status (RN06)</small></h2>
+        <div class="dsh__grade">${status.map(c => `<a class="etapa etapa--${c[0]}" href="${farm ? "#/avisos" : "#/avisos"}" data-a><span class="cat__topo"><span>${c[1]}</span><span class="etapa__ico">${c[4]}</span></span><b data-num="${c[2]}">${c[2]}</b><small>${c[3]}</small></a>`).join("")}</div></section>
+      <section class="vidro dsh__tab" data-a aria-labelledby="t-tab">
+        <div class="tab-barra"><h2 class="dsh__t" id="t-tab">${farm ? "Avisos da unidade" : "Seus avisos"}</h2>
+          <label class="busca-app busca-app--tab">${I.busca}<span class="sr-only">Buscar na tabela</span><input id="tb-busca" type="search" placeholder="Buscar…" value="${esc(tabDash.busca)}" autocomplete="off"></label>
+          <span class="tab-barra__fim">
+            ${farm ? `<a class="btn-acao" href="#/fila">${I.lista}Abrir a fila</a>` : `<a class="btn-acao" href="#/falta/nova">${I.mais}Avisar falta</a>`}
+            <label class="sel-pilula">${I.filtro || I.lista}<span class="sr-only">Filtrar por status</span><select id="tb-status"><option value="">Todos os status</option>${["Pendente", "Em separação", "Saiu para entrega", "Entregue", "Cancelada"].map(x => `<option${tabDash.status === x ? " selected" : ""}>${x}</option>`).join("")}<option value="atraso"${tabDash.status === "atraso" ? " selected" : ""}>Só em atraso</option></select></label>
+            ${farm ? `<a class="btn-linha2" href="#/indicadores">${I.csv || I.seta}Exportar</a>` : ""}
+            <label class="sel-pilula"><span class="sr-only">Período</span><select id="tb-periodo">${[[30, "Últimos 30 dias"], [90, "Últimos 90 dias"], [365, "Últimos 12 meses"]].map(x => `<option value="${x[0]}"${tabDash.periodo === x[0] ? " selected" : ""}>${x[1]}</option>`).join("")}</select></label>
+          </span></div>
+        <div id="tb-corpo">${tabelaDash(vis)}</div>
       </section>
-      <section class="vidro dash__graf" data-a aria-labelledby="graf-t">
-        <div class="graf__cab"><span class="avatar-eu avatar-eu--g" aria-hidden="true">${farm ? "UB" : ini(usuario.nome)}</span><div><h2 id="graf-t">${farm ? esc((D.db().unidade || {}).nome || "Unidade") : "Seus avisos e entregas"}</h2><small>${farm ? "Avisos recebidos e entregas por semana" : PERFIL[usuario.perfil] + (usuario.perfil === "acs" ? " · microárea " + esc(usuario.microarea) : "") + " · por semana"}</small></div>
-        <p class="graf__leg"><span><i class="av"></i>Avisos</span><span><i class="en"></i>Entregas</span></p></div>${grafico(vis)}</section>
-      <div class="dash__mini">
-        <a class="vidro mini" href="${farm ? "#/fila" : "#/falta/nova"}" data-a><span class="mini__cab"><b>${farm ? "Abrir a fila" : "Avisar falta"}</b><span class="seta-redonda seta-redonda--linha" aria-hidden="true">${I.seta}</span></span><span class="mini__foto">${foto(urg ? urg.categoria : "insulina")}</span><small>${farm ? "Atenda por ordem de prioridade" : "Em até três passos"}</small></a>
-        <a class="vidro mini" href="${urg ? "#/aviso/" + urg.id : "#/avisos"}" data-a><span class="mini__cab"><b>Mais urgente</b>${urg ? `<span class="mini__nota">${urg.prioridade.total}</span>` : ""}</span><span class="mini__foto">${foto(urg ? urg.categoria : "outro")}</span><small>${urg ? esc(urg.insumo) + " · " + D.nivel(urg.prioridade.total) : "Nenhum aviso em aberto"}</small></a>
-        <section class="vidro mov-card" aria-labelledby="mov-prox">
-          <a class="mov-card__cab" href="${farm && usuario.responsavel ? "#/prazos" : farm ? "#/fila" : "#/avisos"}"><span class="tile__ico tile__ico--claro">${I.calendario}</span><span><small id="mov-prox">Próximo prazo de entrega</small><b>${prox ? new Date(prox.prazoEntregaEm).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" }) + " · " + esc(prox.insumo) : "Nenhum prazo em aberto"}</b></span><span class="seta-redonda seta-redonda--linha" aria-hidden="true">${I.seta}</span></a>
-          <div id="mov-dia">${listaDia(vis)}</div>
-        </section>
-      </div>
     </div>`;
-    ligaBusca(); ligaGrafico();
-    $(".dash__dias", tela).addEventListener("click", e => {
-      const s = e.target.closest("[data-semana]"); if (s) { desloc += +s.dataset.semana; $(".dash__dias", tela).innerHTML = faixaDias(vis); ligaBusca(); return; }
-      const b = e.target.closest("[data-dia]"); if (!b) return;
-      diaSel = new Date(b.dataset.dia);
-      $$(".dia", tela).forEach(x => { const on = x === b; x.classList.toggle("is-on", on); x.setAttribute("aria-pressed", String(on)); });
-      const box = $("#mov-dia"); box.classList.remove("is-troca"); void box.offsetWidth; box.innerHTML = listaDia(vis); box.classList.add("is-troca");
-    });
+    const corpo = $("#tb-corpo");
+    const atualiza = () => { corpo.classList.remove("is-troca"); void corpo.offsetWidth; corpo.innerHTML = tabelaDash(vis); corpo.classList.add("is-troca"); animaEntrada(corpo); };
+    $("#tb-busca").addEventListener("input", e => { tabDash.busca = e.target.value.trim(); tabDash.pag = 1; atualiza(); });
+    $("#tb-status").addEventListener("change", e => { tabDash.status = e.target.value; tabDash.pag = 1; atualiza(); });
+    $("#tb-periodo").addEventListener("change", e => { tabDash.periodo = +e.target.value; tabDash.pag = 1; atualiza(); });
+    corpo.addEventListener("click", e => { const b = e.target.closest("[data-pag]"); if (b && !b.disabled) { tabDash.pag = +b.dataset.pag; atualiza(); } });
   };
 
   function bolhas(vis) {
@@ -408,7 +376,7 @@
     const colunas = [["Pendente"], ["Em separação"], ["Saiu para entrega"]];
     h += `<div class="quadro">` + colunas.map(c => { const itens = abertos.filter(n => n.status === c[0]); return `<section class="coluna" data-a aria-label="${c[0]}"><div class="coluna__cab"><h3>${c[0]}</h3><span class="chip-n">${itens.length}</span></div>${itens.length ? itens.map(cartaoQuadro).join("") : `<p class="coluna__vazio">Nenhum aviso nesta etapa.</p>`}${c[0] === "Pendente" && !farm ? `<a class="coluna__add" href="#/falta/nova">+ Avisar falta</a>` : ""}</section>`; }).join("") +
       `<section class="coluna coluna--fim" data-a aria-label="Entregues"><div class="coluna__cab"><h3>Entregues</h3><span class="chip-n">${ent30.length}</span><small>30 dias</small></div>
-      ${ent30.slice(0, 3).map(n => { const p = D.paciente(n.pacienteId), d = diasEntrega(n); return `<a class="cartao-av" href="#/aviso/${n.id}" data-pac="${p.id}" data-area="${p.microarea}" data-cat="${n.categoria}"><div class="cartao-av__topo">${foto(n.categoria)}<div><b>${esc(n.insumo)}</b><small>${pacTxt(p)}</small></div></div><div class="cartao-av__meta"><span>Entregue ${dataCurta(entregaEm(n))}</span><span class="tempo${d > 7 ? " tempo--alerta" : ""}">em ${num(d, 0)} ${d === 1 ? "dia" : "dias"}</span></div></a>`; }).join("")}</section></div>`;
+      ${ent30.slice(0, 3).map(n => { const p = D.paciente(n.pacienteId), d = diasEntrega(n); return `<a class="cartao-av" href="#/aviso/${n.id}" data-pac="${p.id}" data-area="${p.microarea}" data-cat="${n.categoria}"><div class="cartao-av__topo">${foto(n.categoria, n.insumo)}<div><b>${esc(n.insumo)}</b><small>${pacTxt(p)}</small></div></div><div class="cartao-av__meta"><span>Entregue ${dataCurta(entregaEm(n))}</span><span class="tempo${d > 7 ? " tempo--alerta" : ""}">em ${num(d, 0)} ${d === 1 ? "dia" : "dias"}</span></div></a>`; }).join("")}</section></div>`;
     tela.innerHTML = h;
     aplicaFoco();
     tela.querySelectorAll("[data-grupo]").forEach(b => b.addEventListener("click", () => { foco.grupo = b.dataset.grupo; $$("[data-grupo]", tela).forEach(x => x.classList.toggle("is-on", x === b)); aplicaFoco(); }));
@@ -421,7 +389,7 @@
     let acoes = acoesAviso(n, true);
     if (!acoes && n.status === "Saiu para entrega") acoes = `<a class="btn-p btn-p--azul btn-p--bloco" href="#/aviso/${n.id}">Acompanhar entrega</a>`;
     return `<article class="cartao-av" data-id="${n.id}" data-pac="${p.id}" data-area="${p.microarea}" data-cat="${n.categoria}" data-status="${n.status}" data-atraso="${atr ? 1 : 0}" data-alta="${pr.total >= 8 ? 1 : 0}">
-      <div class="cartao-av__topo">${foto(n.categoria)}<a href="#/aviso/${n.id}"><b>${esc(n.insumo)}</b><small>${pacTxt(p, usuario.perfil === "farmacia")}</small></a></div>
+      <div class="cartao-av__topo">${foto(n.categoria, n.insumo)}<a href="#/aviso/${n.id}"><b>${esc(n.insumo)}</b><small>${pacTxt(p, usuario.perfil === "farmacia")}</small></a></div>
       <div class="cartao-av__meta"><span class="mono" title="Protocolo do aviso">${n.id}</span><span class="tempo${atr ? " tempo--alerta" : ""}">${dias} ${dias === 1 ? "dia" : "dias"} sem</span><span class="prio" title="Prioridade: ${pr.peso} do insumo + ${pr.dias} de dias + ${pr.extra} de 5 ou mais remédios">${pr.total}<small> pts</small></span></div>
       ${nota}${acoes ? `<div class="cartao-av__acoes">${acoes}</div>` : ""}</article>`;
   }
@@ -451,7 +419,7 @@
         <span class="mostrando" aria-live="polite">${lista.length} de ${todos.length} avisos</span></form>
       <section class="card" data-a style="margin-top:14px">${cab(I.lista, "Fila por prioridade", `<span class="chip-n">${lista.length}</span><small>recalculada todo dia · empate: o mais antigo primeiro</small>`)}
       <div class="tab-wrap"><table class="tab-app"><thead><tr><th>Prioridade</th><th>Insumo</th><th>Paciente</th><th class="ocultar-m">Sem o insumo</th><th>Status</th><th>Ações</th></tr></thead><tbody>
-      ${lista.length ? lista.map(n => { const p = D.paciente(n.pacienteId), atr = D.emAtraso(n); return `<tr class="fila-linha" data-a="linha"><td>${notaPrio(n)}</td><td><span class="cel-item">${foto(n.categoria)}<a href="#/aviso/${n.id}"><b style="font-weight:600">${esc(n.insumo)}</b><br><span class="mono" title="Protocolo do aviso">${n.id}</span></a></span></td><td><span class="cel-pessoa" title="Código do paciente no cadastro da unidade e iniciais. O MedKi não guarda o nome completo (RN03, LGPD)."><span>${p.id}<small>${esc(p.iniciais)} · microárea ${esc(p.microarea)}</small></span></span></td><td class="ocultar-m"><span class="tempo${atr ? " tempo--alerta" : ""}">${I.relogio}${D.diasSem(n)} ${D.diasSem(n) === 1 ? "dia" : "dias"}</span></td><td>${st(n.status)}${atr ? prazoVencido(n) : ""}${n.tentativas ? `<br><small style="color:var(--ap-txt3)">${n.tentativas} tentativa(s) sem sucesso</small>` : ""}</td><td><div class="cartao-av__acoes">${acoesAviso(n)}</div></td></tr>`; }).join("") : `<tr><td colspan="6"><div class="vazio"><b>Nenhum aviso com esses filtros</b>Tente outros filtros.</div></td></tr>`}
+      ${lista.length ? lista.map(n => { const p = D.paciente(n.pacienteId), atr = D.emAtraso(n); return `<tr class="fila-linha" data-a="linha"><td>${notaPrio(n)}</td><td><span class="cel-item">${foto(n.categoria, n.insumo)}<a href="#/aviso/${n.id}"><b style="font-weight:600">${esc(n.insumo)}</b><br><span class="mono" title="Protocolo do aviso">${n.id}</span></a></span></td><td><span class="cel-pessoa" title="Código do paciente no cadastro da unidade e iniciais. O MedKi não guarda o nome completo (RN03, LGPD)."><span>${p.id}<small>${esc(p.iniciais)} · microárea ${esc(p.microarea)}</small></span></span></td><td class="ocultar-m"><span class="tempo${atr ? " tempo--alerta" : ""}">${I.relogio}${D.diasSem(n)} ${D.diasSem(n) === 1 ? "dia" : "dias"}</span></td><td>${st(n.status)}${atr ? prazoVencido(n) : ""}${n.tentativas ? `<br><small style="color:var(--ap-txt3)">${n.tentativas} tentativa(s) sem sucesso</small>` : ""}</td><td><div class="cartao-av__acoes">${acoesAviso(n)}</div></td></tr>`; }).join("") : `<tr><td colspan="6"><div class="vazio"><b>Nenhum aviso com esses filtros</b>Tente outros filtros.</div></td></tr>`}
       </tbody></table></div></section>`;
     $("#filtros").addEventListener("change", () => { filtro.status = $("#f-st").value; filtro.categoria = $("#f-cat2").value; filtro.microarea = $("#f-area").value; R.fila(); });
     $("#f-atr").addEventListener("click", () => { filtro.atraso = !filtro.atraso; R.fila(); });
