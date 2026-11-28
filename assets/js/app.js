@@ -147,7 +147,6 @@
       <div class="sb__fim">
         <a class="sb__item" href="ajuda.html">${I.ajuda}<span>Ajuda</span></a>
         <a class="sb__item" href="../figma/index.html">${I.grade}<span>Ir para o site</span></a>
-        <div class="sb__promo"><span class="sb__promo-ico">${farm ? I.relatorio : I.assist}</span><b>${farm ? "Relatório da unidade" : "Faltou um remédio?"}</b><p>${farm ? "Tempo de entrega, falhas por insumo e exportação em PDF ou CSV." : "Avise em até três passos e acompanhe a entrega por aqui."}</p><a class="sb__promo-btn" href="${farm ? "#/indicadores" : "#/falta/nova"}">${farm ? "Ver indicadores" : "Avisar falta"}</a></div>
         <button class="sb__item" type="button" id="btn-sair">${I.sair}<span>Sair</span></button>
       </div>`;
     $("#btn-sair").addEventListener("click", sair);
@@ -202,7 +201,7 @@
     return `<h3>Atualizações</h3>` + (ev.length ? ev.map(x => `<a class="pop__item" href="#/aviso/${x.n.id}"><span class="tarefa__ico">${ICO_STATUS[x.h.status] || I.relogio}</span><span>${esc(x.n.insumo)} · ${esc(x.h.status)}<small>${esc(D.paciente(x.n.pacienteId).iniciais)} · ${x.n.id} · ${relativo(x.h.data)}</small></span></a>`).join("") : `<p class="pop__vazio">Nenhuma atualização nos últimos 7 dias.</p>`);
   }
   function alternaPop(btn, conteudo) {
-    const aberto = btn.getAttribute("aria-expanded") === "true"; fechaPops(); if (aberto) return;
+    const aberto = btn.getAttribute("aria-expanded") === "true"; fechaPops(); fechaSel(false); if (aberto) return;
     btn.setAttribute("aria-expanded", "true"); btn.parentNode.insertAdjacentHTML("beforeend", `<div class="pop">${conteudo()}</div>`);
   }
   function fechaPops() { $$(".pop").forEach(p => p.remove()); $$("#btn-sino, #btn-eu").forEach(b => b.setAttribute("aria-expanded", "false")); }
@@ -376,7 +375,7 @@
     const colunas = [["Pendente"], ["Em separação"], ["Saiu para entrega"]];
     h += `<div class="quadro">` + colunas.map(c => { const itens = abertos.filter(n => n.status === c[0]); return `<section class="coluna" data-a aria-label="${c[0]}"><div class="coluna__cab"><h3>${c[0]}</h3><span class="chip-n">${itens.length}</span></div>${itens.length ? itens.map(cartaoQuadro).join("") : `<p class="coluna__vazio">Nenhum aviso nesta etapa.</p>`}${c[0] === "Pendente" && !farm ? `<a class="coluna__add" href="#/falta/nova">+ Avisar falta</a>` : ""}</section>`; }).join("") +
       `<section class="coluna coluna--fim" data-a aria-label="Entregues"><div class="coluna__cab"><h3>Entregues</h3><span class="chip-n">${ent30.length}</span><small>30 dias</small></div>
-      ${ent30.slice(0, 3).map(n => { const p = D.paciente(n.pacienteId), d = diasEntrega(n); return `<a class="cartao-av" href="#/aviso/${n.id}" data-pac="${p.id}" data-area="${p.microarea}" data-cat="${n.categoria}"><div class="cartao-av__topo">${foto(n.categoria, n.insumo)}<div><b>${esc(n.insumo)}</b><small>${pacTxt(p)}</small></div></div><div class="cartao-av__meta"><span>Entregue ${dataCurta(entregaEm(n))}</span><span class="tempo${d > 7 ? " tempo--alerta" : ""}">em ${num(d, 0)} ${d === 1 ? "dia" : "dias"}</span></div></a>`; }).join("")}</section></div>`;
+      ${ent30.map(n => { const p = D.paciente(n.pacienteId), d = diasEntrega(n); return `<a class="cartao-av" href="#/aviso/${n.id}" data-pac="${p.id}" data-area="${p.microarea}" data-cat="${n.categoria}"><div class="cartao-av__topo">${foto(n.categoria, n.insumo)}<div><b>${esc(n.insumo)}</b><small>${pacTxt(p)}</small></div></div><div class="cartao-av__meta"><span>Entregue ${dataCurta(entregaEm(n))}</span><span class="tempo${d > 7 ? " tempo--alerta" : ""}">em ${num(d, 0)} ${d === 1 ? "dia" : "dias"}</span></div></a>`; }).join("")}</section></div>`;
     tela.innerHTML = h;
     aplicaFoco();
     tela.querySelectorAll("[data-grupo]").forEach(b => b.addEventListener("click", () => { foco.grupo = b.dataset.grupo; $$("[data-grupo]", tela).forEach(x => x.classList.toggle("is-on", x === b)); aplicaFoco(); }));
@@ -743,6 +742,55 @@
     });
   };
 
+  // ---------- seletores no padrão do design (no lugar do <select> nativo) ----------
+  const SETA_BAIXO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  let selAberto = null;
+  function fechaSel(foca) {
+    if (!selAberto) return;
+    const { caixa, b } = selAberto; selAberto = null;
+    caixa.classList.remove("is-aberto"); b.setAttribute("aria-expanded", "false");
+    const l = $(".sel__lista", caixa); if (l) l.remove();
+    $$(".tem-sel-aberto").forEach(x => x.classList.remove("tem-sel-aberto"));
+    if (foca && b.isConnected) b.focus();
+  }
+  function seletor(sel) {
+    if (sel.dataset.custom) return; sel.dataset.custom = "1";
+    const caixa = document.createElement("span"); caixa.className = "sel" + (sel.classList.contains("inp") ? " sel--campo" : "");
+    sel.parentNode.insertBefore(caixa, sel);
+    const b = document.createElement("button"); b.type = "button"; b.className = "sel__btn"; b.setAttribute("aria-haspopup", "listbox"); b.setAttribute("aria-expanded", "false");
+    caixa.appendChild(b); caixa.appendChild(sel);
+    sel.tabIndex = -1; sel.setAttribute("aria-hidden", "true");
+    const lbl = sel.getAttribute("aria-label") || (sel.id && document.querySelector(`label[for="${sel.id}"]`) ? document.querySelector(`label[for="${sel.id}"]`).textContent.trim() : "") || (sel.closest("label") ? sel.closest("label").textContent.trim() : "");
+    const pinta = () => { const o = sel.options[sel.selectedIndex]; b.innerHTML = `<span class="sel__txt">${esc(o ? o.text : "")}</span>${SETA_BAIXO}`; const tx = o ? o.text : ""; b.setAttribute("aria-label", lbl && tx.toLowerCase().indexOf(lbl.toLowerCase()) !== 0 ? lbl + ": " + tx : tx); };
+    const escolhe = i => { if (sel.selectedIndex !== i) { sel.selectedIndex = i; pinta(); fechaSel(true); sel.dispatchEvent(new Event("input", { bubbles: true })); sel.dispatchEvent(new Event("change", { bubbles: true })); } else fechaSel(true); };
+    const abre = () => {
+      fechaPops(); fechaSel(false); selAberto = { caixa, b };
+      caixa.classList.add("is-aberto"); b.setAttribute("aria-expanded", "true");
+      const sobe = caixa.closest(".vidro, .card, [data-a], form, .filtros-chip"); if (sobe) sobe.classList.add("tem-sel-aberto");
+      const l = document.createElement("div"); l.className = "sel__lista"; l.setAttribute("role", "listbox"); if (lbl) l.setAttribute("aria-label", lbl);
+      l.innerHTML = [...sel.options].map((o, i) => `<button type="button" class="sel__op" role="option" data-i="${i}" aria-selected="${i === sel.selectedIndex}">${esc(o.text)}</button>`).join("");
+      caixa.appendChild(l);
+      const r = l.getBoundingClientRect(); if (r.right > innerWidth - 8) l.classList.add("sel__lista--dir");
+      const ativo = $(`.sel__op[data-i="${sel.selectedIndex}"]`, l) || $(".sel__op", l); if (ativo) ativo.focus();
+      l.addEventListener("click", e => { const o = e.target.closest(".sel__op"); if (o) { e.preventDefault(); e.stopPropagation(); escolhe(+o.dataset.i); } });
+      l.addEventListener("keydown", e => {
+        const ops = $$(".sel__op", l), i = ops.indexOf(document.activeElement);
+        if (e.key === "ArrowDown") { e.preventDefault(); ops[Math.min(ops.length - 1, i + 1)].focus(); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); ops[Math.max(0, i - 1)].focus(); }
+        else if (e.key === "Home") { e.preventDefault(); ops[0].focus(); }
+        else if (e.key === "End") { e.preventDefault(); ops[ops.length - 1].focus(); }
+        else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); fechaSel(true); }
+        else if (e.key === "Tab") fechaSel(false);
+      });
+    };
+    b.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); if (selAberto && selAberto.b === b) fechaSel(true); else abre(); });
+    b.addEventListener("keydown", e => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); abre(); } });
+    pinta();
+  }
+  document.addEventListener("click", e => { if (selAberto && !e.target.closest(".sel")) fechaSel(false); });
+  const aplicaSeletores = () => $$("select:not([data-custom])", tela).forEach(seletor);
+  new MutationObserver(aplicaSeletores).observe(tela, { childList: true, subtree: true });
+
   // ---------- roteador com transição ----------
   function lerRota() {
     const h = (location.hash || "#/").slice(1), partes = h.split("?"), cam = partes[0].split("/").filter(Boolean), q = {};
@@ -788,7 +836,7 @@
   }
   function recarrega() { montaLado(); pilulaPronta = false; desenha(lerRota()); }
 
-  montaLado(); montaBarra(); render(true);
+  montaLado(); montaBarra(); render(true); aplicaSeletores();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { pilulaPronta = false; const r = lerRota(); marcaLado(r.r === "aviso" ? (usuario.perfil === "farmacia" ? "fila" : "avisos") : r.r); });
   window.addEventListener("hashchange", () => { fechaPops(); render(false); $("#app-main").focus({ preventScroll: true }); });
   window.addEventListener("resize", () => { const nav = $("#lado-nav"); if (nav) { pilulaPronta = false; marcaLado(lerRota().r === "aviso" ? (usuario.perfil === "farmacia" ? "fila" : "avisos") : lerRota().r); } });
