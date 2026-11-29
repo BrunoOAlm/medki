@@ -22,7 +22,9 @@
         <button class="hero__btn" type="button" data-abre-explorar aria-haspopup="dialog">Como funciona</button>
       </div>
       <div class="hero__arte" aria-hidden="true">
-        <img class="hero__mao" src="../assets/img/mao-figma.webp" alt="" width="1586" height="1719">
+        <img class="hero__mao-img" src="../assets/img/mao-figma.webp" alt="" width="1586" height="1719" loading="lazy">
+        <video class="hero__mao" data-src="../assets/video/hero.mp4" width="1280" height="720" muted loop playsinline preload="none"></video>
+        <canvas class="hero__mao" width="1280" height="720" hidden></canvas>
         <div class="hero__marca">MedkI</div>
       </div>
     </div>
@@ -215,6 +217,45 @@
 
   <script src="../assets/js/site.js"></script>
   <script>
+    (function () {
+      // Hero: o vídeo vira fonte escondida e é desenhado espelhado num canvas, com o fundo azul recortado (chroma key) para a mão
+      // flutuar sobre o degradê do site. Sem WebGL, o próprio vídeo aparece (espelhado por CSS). Fim do loop some e volta sem corte seco.
+      var v = document.querySelector("video.hero__mao"), cv = document.querySelector("canvas.hero__mao");
+      // no celular fica a mão estática (CSS) e o vídeo nem é baixado
+      if (!v || matchMedia("(max-width: 760px)").matches) return;
+      var reduz = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      v.preload = "auto"; v.src = v.dataset.src;
+      if (!reduz) v.play().catch(function () {});
+      var alvo = v, gl = cv && cv.getContext("webgl", { premultipliedAlpha: true });
+      if (gl) {
+        var sh = function (tipo, src) { var o = gl.createShader(tipo); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+        var pr = gl.createProgram();
+        gl.attachShader(pr, sh(gl.VERTEX_SHADER, "attribute vec2 p; varying vec2 uv; void main(){ uv = vec2(.5 - p.x * .5, .5 - p.y * .5); gl_Position = vec4(p, 0., 1.); }"));
+        gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, [
+          "precision mediump float; varying vec2 uv; uniform sampler2D t;",
+          "void main(){ vec3 c = texture2D(t, uv).rgb; float mx = max(c.r, max(c.g, c.b)), d = mx - min(c.r, min(c.g, c.b));",
+          // fundo = azul-céu (matiz ~200–212°, saturado); pele, pílulas, fumaça colorida e branca ficam
+          "  float h = c.b >= mx ? 240. + 60. * (c.r - c.g) / max(d, 1e-3) : 0.;",
+          "  float fundo = (1. - smoothstep(9., 20., abs(h - 206.))) * smoothstep(.16, .32, d / max(mx, 1e-3));",
+          "  float a = 1. - fundo; gl_FragColor = vec4(c * a, a); }"].join(" ")));
+        gl.linkProgram(pr);
+        if (gl.getProgramParameter(pr, gl.LINK_STATUS)) {
+          gl.useProgram(pr);
+          gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+          gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+          gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+          [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(function (k) { gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); });
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          var desenha = function () {
+            if (v.readyState >= 2) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+            if (!reduz || v.readyState < 2) requestAnimationFrame(desenha);
+          };
+          v.className = "hero__fonte"; cv.hidden = false; alvo = cv; desenha();
+        }
+      }
+      if (!reduz) v.addEventListener("timeupdate", function () { alvo.classList.toggle("is-fim", v.duration - v.currentTime < 0.8); });
+    })();
     (function () {
       var box = document.getElementById("explorar"), slides = box.querySelectorAll(".explorar__slide"), pontos = box.querySelectorAll(".explorar__pontos i"), i = 0, antes = null;
       var voltar = box.querySelector('[data-ex="-1"]'), seguir = box.querySelector('[data-ex="1"]');

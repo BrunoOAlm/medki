@@ -194,10 +194,11 @@ class ConcurrencyTests(Fixtures, TransactionTestCase):
         # Django's test-only flush needs to empty immutable audit tables.
         # Production has no endpoint/command that disables these triggers.
         from importlib import import_module
-        sql = import_module('care.migrations.0002_history_immutable').SQL
+        m = import_module('care.migrations.0002_history_immutable')
+        sql = m.statements(connection.vendor, m.SQL, m.PG_SQL)
         with connection.cursor() as cursor:
-            cursor.execute('DROP TRIGGER IF EXISTS history_no_update')
-            cursor.execute('DROP TRIGGER IF EXISTS history_no_delete')
+            for statement in m.statements(connection.vendor, m.DROP, m.PG_DROP):
+                cursor.execute(statement)
         try:
             super()._fixture_teardown()
         finally:

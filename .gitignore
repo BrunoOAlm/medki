@@ -9,3 +9,5 @@ staticfiles/
 .coverage
 htmlcov/
 test-results/
+public/
+.vercel/

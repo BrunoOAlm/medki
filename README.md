@@ -129,8 +129,22 @@ O escopo é **demonstração acadêmica local**, não operação real de saúde.
 
 Não há painel Django Admin nem rotas genéricas que permitam modificar histórico ou ultrapassar os perfis. O banco e a chave local ficam fora do Git. Relatórios têm somente código/microárea e agregados e devem permanecer dentro do acesso da Farmácia. As observações são texto livre com aviso de minimização; o sistema não consegue garantir que alguém não digite dados proibidos.
 
-## Branch e entrega ao grupo
+## Publicar na Vercel com banco Neon
 
-Implementação em **`feature/mvp-medki`**, repositório local independente dentro de `Faculdade/medki`. O repositório remoto estava vazio, sem branch base. Nenhuma alteração foi enviada para `main`. Os commits locais ficam prontos para revisão; não é possível abrir PR enquanto não existir uma base remota.
+A Vercel serve o site (`figma/`, `paginas/`, `assets/`, `static/`) como arquivos e roda o Django como função (`api/index.py`, `vercel.json`). O banco é Postgres no Neon; sem `DATABASE_URL`, o projeto continua usando SQLite local.
 
-Depois que o responsável pelo repositório estabelecer a branch base acordada pelo grupo, publique a branch de trabalho e abra PR em rascunho. Não crie `main` silenciosamente com esta implementação para contornar a ausência de base.
+1. **Neon**: crie um projeto e copie a *connection string* (`postgresql://...?sslmode=require`).
+2. **Criar as tabelas e os dados de demonstração** (uma vez, da sua máquina):
+   ```bash
+   .venv/Scripts/pip install -r requirements.txt
+   DATABASE_URL="postgresql://..." .venv/Scripts/python manage.py migrate
+   DATABASE_URL="postgresql://..." .venv/Scripts/python manage.py seed_demo
+   ```
+3. **Vercel**: *Add New > Project*, importe o repositório `medki`, *Framework Preset*: Other. Em *Environment Variables*:
+   - `DATABASE_URL` = a connection string do Neon
+   - `MEDKI_DEBUG` = `0`
+   - `MEDKI_SECRET_KEY` = saída de `python -c "import secrets; print(secrets.token_urlsafe(50))"`
+   - `MEDKI_ALLOWED_HOSTS` = o domínio do projeto, por exemplo `medki-faeterj.vercel.app`
+4. **Deploy**. Cada push na `main` publica de novo sozinho. Se um push trouxer migração nova, rode o passo 2 (`migrate`) antes.
+
+O Neon grátis pausa o banco quando ninguém usa e volta no primeiro acesso; os dados ficam guardados. As contas de demonstração têm senhas conhecidas: não use dados reais.

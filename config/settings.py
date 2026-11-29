@@ -1,6 +1,7 @@
 import os
 import secrets
 from pathlib import Path
+from urllib.parse import parse_qsl, unquote, urlparse
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEBUG = os.getenv('MEDKI_DEBUG', '1') == '1'
@@ -13,12 +14,19 @@ if not SECRET_KEY:
         secret_file.write_text(secrets.token_urlsafe(64), encoding='utf-8')
     SECRET_KEY = secret_file.read_text(encoding='utf-8').strip()
 ALLOWED_HOSTS = os.getenv('MEDKI_ALLOWED_HOSTS', 'localhost,127.0.0.1,testserver').split(',')
+CSRF_TRUSTED_ORIGINS = [f'https://{h}' for h in ALLOWED_HOSTS if h not in ('localhost', '127.0.0.1', 'testserver')]
+# Hospedagens como a Vercel entregam HTTPS por um proxy; sem isto o redirecionamento para HTTPS entra em loop
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 INSTALLED_APPS = ['django.contrib.auth', 'django.contrib.contenttypes', 'django.contrib.sessions', 'django.contrib.messages', 'django.contrib.staticfiles', 'care']
 MIDDLEWARE = ['django.middleware.security.SecurityMiddleware', 'django.contrib.sessions.middleware.SessionMiddleware', 'django.middleware.common.CommonMiddleware', 'django.middleware.csrf.CsrfViewMiddleware', 'django.contrib.auth.middleware.AuthenticationMiddleware', 'care.middleware.IdleSessionMiddleware', 'django.contrib.messages.middleware.MessageMiddleware', 'django.middleware.clickjacking.XFrameOptionsMiddleware']
 ROOT_URLCONF = 'config.urls'
 TEMPLATES = [{'BACKEND': 'django.template.backends.django.DjangoTemplates', 'DIRS': [BASE_DIR / 'templates'], 'APP_DIRS': True, 'OPTIONS': {'context_processors': ['django.template.context_processors.request', 'django.contrib.auth.context_processors.auth', 'django.contrib.messages.context_processors.messages']}}]
 WSGI_APPLICATION = 'config.wsgi.application'
 DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': BASE_DIR / 'db.sqlite3', 'OPTIONS': {'timeout': 20, 'transaction_mode': 'IMMEDIATE'}, 'TEST': {'NAME': BASE_DIR / 'test.sqlite3'}}}
+# Produção (Vercel + Neon): Postgres pela DATABASE_URL. Sem ela, SQLite local.
+if os.getenv('DATABASE_URL'):
+    _db = urlparse(os.environ['DATABASE_URL'])
+    DATABASES = {'default': {'ENGINE': 'django.db.backends.postgresql', 'NAME': _db.path.lstrip('/'), 'USER': unquote(_db.username or ''), 'PASSWORD': unquote(_db.password or ''), 'HOST': _db.hostname, 'PORT': _db.port or 5432, 'OPTIONS': {k: v for k, v in parse_qsl(_db.query) if k == 'sslmode'} or {'sslmode': 'require'}}}
 AUTH_USER_MODEL = 'care.User'
 AUTH_PASSWORD_VALIDATORS = [{'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'}, {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'}, {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'}]
 LANGUAGE_CODE = 'pt-br'
