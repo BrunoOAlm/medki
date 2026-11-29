@@ -213,14 +213,15 @@
     if (txt === tituloAtual) return; tituloAtual = txt;
     const velho = h.querySelector("span:not(.t-sai)"), novo = document.createElement("span");
     novo.textContent = txt; novo.className = velho ? "t-entra" : ""; h.setAttribute("aria-label", txt);
-    if (velho) { velho.className = "t-sai"; setTimeout(() => velho.remove(), 460); }
+    if (velho) { velho.className = "t-sai"; setTimeout(() => velho.remove(), 220); }
     h.appendChild(novo);
   }
 
   // ---------- animações de entrada (stagger com desfoque, barras, anéis e contadores) ----------
-  function animaEntrada(raiz) {
-    if (!reduz) $$("[data-a]", raiz).forEach((el, i) => { el.style.setProperty("--i", Math.min(i, 16)); el.classList.remove("a-entra"); void el.offsetWidth; el.classList.add("a-entra"); });
-    const espera = reduz ? 0 : 320;
+  function animaEntrada(raiz, quieto) {
+    // uma única leitura de layout reinicia todas as animações (antes era uma por elemento)
+    if (!reduz && !quieto) { const els = $$("[data-a]", raiz); els.forEach((el, i) => { el.style.setProperty("--i", Math.min(i, 8)); el.classList.remove("a-entra"); }); void raiz.offsetWidth; els.forEach(el => el.classList.add("a-entra")); }
+    const espera = reduz || quieto ? 0 : 220;
     setTimeout(() => {
       $$("[data-h]", raiz).forEach(b => { b.style.height = b.dataset.h; });
       $$("[data-w]", raiz).forEach(b => { b.style.width = b.dataset.w; });
@@ -813,7 +814,7 @@
     };
     return T[r] || ["Painel", ""];
   }
-  function desenha(rota) {
+  function desenha(rota, quieto) {
     const { r, sub, q } = rota;
     let extra = null;
     if (r === "falta") extra = R.falta(sub); else if (r === "aviso") extra = R.aviso(sub); else if (r === "fila") extra = R.fila(); else if (r === "avisos") extra = R.avisos();
@@ -822,17 +823,30 @@
     trocaTitulo((extra && extra.titulo) || c[0], (extra && extra.sub) || c[1]);
     document.title = "MedKi — " + ((extra && extra.titulo) || c[0]);
     marcaLado(r === "aviso" ? (usuario.perfil === "farmacia" ? "fila" : "avisos") : r === "pacientes" && sub === "novo" ? "pacientes" : r);
-    animaEntrada(tela);
+    animaEntrada(tela, quieto);
     atualizaSino();
   }
-  let trocando = null;
-  async function render(primeira) {
-    if (!primeira) await D.carregar();
+  let trocando = null, buscaN = 0;
+  // Troca de tela na hora com os dados já carregados; o servidor é consultado em paralelo e,
+  // se algo mudou, a tela é redesenhada sem animação (exceto em formulários, para não apagar o que está sendo digitado)
+  function render(primeira) {
     usuario = D.sessao(); if (!usuario) { location.replace("entrar.html"); return; }
     const rota = lerRota();
-    if (primeira || reduz) { desenha(rota); return; }
-    clearTimeout(trocando); tela.classList.add("is-saindo");
-    trocando = setTimeout(() => { window.scrollTo(0, 0); desenha(rota); tela.classList.remove("is-saindo"); }, 210);
+    if (primeira || reduz) desenha(rota);
+    else {
+      clearTimeout(trocando); tela.classList.add("is-saindo");
+      trocando = setTimeout(() => { trocando = null; window.scrollTo(0, 0); desenha(rota); tela.classList.remove("is-saindo"); }, 120);
+    }
+    if (primeira) return;
+    const n = ++buscaN, antes = JSON.stringify(D.db());
+    D.carregar().then(() => {
+      if (n !== buscaN) return;
+      usuario = D.sessao(); if (!usuario) { location.replace("entrar.html"); return; }
+      if (trocando || JSON.stringify(D.db()) === antes) return;
+      const a = document.activeElement;
+      if ($("form:not(#filtros)", tela) || (a && tela.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
+      desenha(lerRota(), true);
+    });
   }
   function recarrega() { montaLado(); pilulaPronta = false; desenha(lerRota()); }
 

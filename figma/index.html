@@ -254,6 +254,7 @@
           v.className = "hero__fonte"; cv.hidden = false; alvo = cv; desenha();
         }
       }
+      v.addEventListener(reduz ? "loadeddata" : "playing", function () { alvo.classList.add("is-pronta"); }, { once: true });
       if (!reduz) v.addEventListener("timeupdate", function () { alvo.classList.toggle("is-fim", v.duration - v.currentTime < 0.8); });
     })();
     (function () {

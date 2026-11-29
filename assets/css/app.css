@@ -44,10 +44,10 @@ body.app { background: #f3f5f9; font-family: var(--ui); color: #15171c; }
 .barra__titulo { flex: 1; min-width: 0; }
 .titulo-pg { position: relative; height: 1.3em; overflow: hidden; margin: 0; font-size: 1.55rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.3; }
 .titulo-pg span { position: absolute; left: 0; top: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.titulo-pg .t-entra { animation: t-entra .6s var(--mola) both; }
-.titulo-pg .t-sai { animation: t-sai .45s var(--mola) both; }
-@keyframes t-entra { from { opacity: 0; transform: translateY(-90%); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes t-sai { to { opacity: 0; transform: translateY(90%); filter: blur(4px); } }
+.titulo-pg .t-entra { animation: t-entra .35s var(--mola) both; }
+.titulo-pg .t-sai { animation: t-sai .2s ease both; }
+@keyframes t-entra { from { opacity: 0; transform: translateY(-60%); } to { opacity: 1; transform: none; } }
+@keyframes t-sai { to { opacity: 0; transform: translateY(60%); } }
 .barra__sub { margin-top: 1px; color: var(--ap-txt2); font-size: .82rem; min-height: 1.2em; }
 .busca-app { position: relative; display: flex; align-items: center; gap: 8px; width: min(300px, 28vw); height: 38px; padding: 0 8px 0 12px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 1px var(--ap-borda); color: var(--ap-txt3); }
 .busca-app svg { width: 16px; height: 16px; flex-shrink: 0; }
@@ -80,11 +80,12 @@ body.app { background: #f3f5f9; font-family: var(--ui); color: #15171c; }
 
 /* ===== Conteúdo e animações de troca de tela ===== */
 .app-main { flex: 1; padding: 8px 28px 40px 8px; outline: none; }
-.tela { transition: opacity .22s ease, filter .22s ease, transform .22s ease; }
-.tela.is-saindo { opacity: 0; filter: blur(8px); transform: scale(.992); }
-.a-entra { animation: a-entra .75s var(--mola) both; animation-delay: calc(var(--i, 0) * 60ms + 40ms); }
+/* troca leve: só opacidade e posição (blur em tela com vidro custa caro na GPU) */
+.tela { transition: opacity .12s ease; }
+.tela.is-saindo { opacity: 0; }
+.a-entra { animation: a-entra .4s var(--mola) both; animation-delay: calc(var(--i, 0) * 30ms); }
 [data-a="topo"] { --dy: -26px; }
-@keyframes a-entra { from { opacity: 0; filter: blur(10px); transform: translateY(var(--dy, 16px)) scale(.985); } to { opacity: 1; filter: none; transform: none; } }
+@keyframes a-entra { from { opacity: 0; transform: translateY(calc(var(--dy, 16px) / 2)); } to { opacity: 1; transform: none; } }
 
 /* ===== Cartões ===== */
 .card { position: relative; padding: 18px 18px 20px; border-radius: var(--ap-raio); background: var(--ap-card); box-shadow: var(--ap-sombra); }
@@ -577,7 +578,7 @@ body.app { background: #aee0ff; }
 body.app.app--glass { --vidro: rgba(255,255,255,.62); --vidro-forte: rgba(255,255,255,.78); --vidro-campo: rgba(236,241,248,.85); --tinta: #101828; --tinta-2: #475467; --tinta-3: #667085; --sombra-v: 0 30px 70px -40px rgba(24,45,100,.38); --mola: cubic-bezier(.22, 1, .36, 1);
   min-height: 100svh; background: #edf1f8; color: var(--tinta); font-family: var(--sans); }
 .app--glass .fundo-app { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: linear-gradient(135deg, #f6efe9 0%, #eef1f8 45%, #e4ecfb 100%); }
-.app--glass .fundo-app i { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .75; animation: bolha 18s ease-in-out infinite alternate; }
+.app--glass .fundo-app i { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .75; } /* paradas: bolhas animadas atrás do vidro obrigavam a refazer o desfoque de todos os cartões a cada quadro */
 .app--glass .fundo-app i:nth-child(1) { width: 46vw; height: 46vw; left: -10vw; top: -14vw; background: #cfe2ff; }
 .app--glass .fundo-app i:nth-child(2) { width: 40vw; height: 40vw; right: -8vw; top: 10vh; background: #dcd8ff; animation-duration: 22s; }
 .app--glass .fundo-app i:nth-child(3) { width: 38vw; height: 38vw; left: 20vw; bottom: -18vw; background: #ffe3d2; animation-duration: 26s; }
@@ -756,12 +757,13 @@ i.av { background: #1287ff; } i.en { background: #16a06a; }
 .mov__txt small { color: var(--tinta-3); font-size: .76rem; }
 .mov__vazio { padding: 12px 6px; color: var(--tinta-3); font-size: .86rem; }
 #mov-dia.is-troca { animation: troca-lista .5s var(--mola); }
-@keyframes troca-lista { from { opacity: 0; transform: translateY(8px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes troca-lista { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 /* Entrada das telas (mais suave) */
-.app--glass .a-entra { animation: a-entra-v .9s var(--mola) both; animation-delay: calc(var(--i, 0) * 70ms + 40ms); }
-@keyframes a-entra-v { from { opacity: 0; transform: translateY(22px) scale(.98); filter: blur(12px); } to { opacity: 1; transform: none; filter: none; } }
-.app--glass .tela.is-saindo { opacity: 0; transform: translateY(-6px) scale(.995); filter: blur(10px); }
+/* sem filter: blur — desfocar cartões de vidro a cada quadro travava a troca de telas */
+.app--glass .a-entra { animation: a-entra-v .45s var(--mola) both; animation-delay: calc(var(--i, 0) * 35ms); }
+@keyframes a-entra-v { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.app--glass .tela.is-saindo { opacity: 0; }
 
 /* Responsivo */
 @media (max-width: 1180px) {

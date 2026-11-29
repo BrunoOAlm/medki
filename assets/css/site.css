@@ -11,15 +11,15 @@
   /* pulso e borda de baixo ficam atrás do "d"/topo das letras (sem esmaecer a mão no ar); só a direita esfuma, senão o laço passaria da tela */
   -webkit-mask-image: linear-gradient(90deg, #000 75%, transparent 90%), linear-gradient(180deg, #000 88%, transparent 100%);
   -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, #000 75%, transparent 90%), linear-gradient(180deg, #000 88%, transparent 100%); mask-composite: intersect;
-  transition: opacity .7s ease; animation: video-entra 1.6s var(--suave) .15s backwards; }
+  transition: opacity .6s ease; }
 video.hero__mao { scale: -1 1; }
-.hero__mao.is-fim { opacity: 0; }
+/* aparece assim que o primeiro quadro do vídeo está pronto (sem esperar animação de entrada) */
+.hero__mao:not(.is-pronta), .hero__mao.is-fim { opacity: 0; }
 .hero__fonte { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 /* Celular: mão estática no lugar do vídeo */
 .hero__mao-img { display: none; position: absolute; left: calc(var(--u) * 557); top: calc(var(--u) * 169.5); width: calc(var(--u) * 793); height: auto; max-width: none; animation: mao-entra 1.6s var(--suave) .15s both; }
 @media (max-width: 760px) { .hero__mao-img { display: block; } .hero__mao { display: none; } }
 @keyframes mao-entra { from { opacity: 0; transform: translate3d(0, 6%, 0) rotate(2deg); } to { opacity: 1; transform: none; } }
-@keyframes video-entra { from { opacity: 0; transform: translate3d(0, 4%, 0); } to { opacity: 1; transform: none; } }
 .hero__marca { position: absolute; left: calc(var(--u) * -197); top: calc(var(--u) * 668.5); color: #fff; font-family: var(--display); font-size: calc(var(--u) * 534); font-weight: 900; line-height: 1; letter-spacing: 0; text-align: left; white-space: nowrap; user-select: none; animation: marca 1.6s var(--suave) .3s both; }
 .hero__txt { position: absolute; z-index: 3; left: calc(var(--u) * 112); top: calc(var(--u) * 206); width: calc(var(--u) * 700); }
 .hero__titulo { font-family: var(--serif); font-size: calc(var(--u) * 78); font-weight: 400; line-height: .92; letter-spacing: -0.035em; animation: sobe 1.1s var(--suave) .1s both; }
