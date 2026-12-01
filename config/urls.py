@@ -8,6 +8,7 @@ from care import api
 api_urls = [
     path('estado', api.estado),
     path('entrar', api.entrar),
+    path('entrar/demo', api.entrar_demo),
     path('sair', api.sair),
     path('sessao/renovar', api.renovar),
     path('avisos', api.avisos),

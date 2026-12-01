@@ -9,6 +9,7 @@ import unicodedata
 from datetime import date
 from functools import wraps
 
+from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
@@ -149,7 +150,7 @@ def insumo_do_catalogo(unidade, nome, categoria):
 def estado(request):
     u = request.user
     if not u.is_authenticated:
-        return JsonResponse({'usuario': None})
+        return JsonResponse({'usuario': None, 'demo': settings.DEMO_LOGIN})
     hoje = timezone.localdate()
     pacientes = list(patients_for(u).prefetch_related('notifiers'))
     avisos = list(notifications_for(u).prefetch_related('history'))
@@ -187,6 +188,26 @@ def entrar(request):
             return erro('Esta conta está desativada. Fale com a farmácia da unidade.', 403)
         return erro('E-mail ou senha incorretos.')
     login(request, user)
+    return JsonResponse({'ok': uid(user.pk)})
+
+
+# Contas fictícias criadas pelo seed_demo; só essas entram sem senha, e só com DEMO_LOGIN ligado
+CONTAS_DEMO = {'farmacia': 'paula@unidade.exemplo', 'acs': 'joana@unidade.exemplo', 'notificante': 'ana@familia.exemplo'}
+
+
+@require_POST
+def entrar_demo(request):
+    if not settings.DEMO_LOGIN:
+        return erro('Demonstração desativada.', 404)
+    try:
+        dados = corpo(request)
+    except ValidationError as exc:
+        return erro(' '.join(exc.messages))
+    email = CONTAS_DEMO.get(str(dados.get('perfil') or ''))
+    user = User.objects.filter(email=email, is_active=True).first() if email else None
+    if user is None:
+        return erro('Conta de demonstração indisponível.')
+    login(request, user, backend='django.contrib.auth.backends.ModelBackend')
     return JsonResponse({'ok': uid(user.pk)})
 
 

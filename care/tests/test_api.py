@@ -1,7 +1,7 @@
 import json
 from datetime import timedelta
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from care.models import Link, Microarea, Notification, Patient, Supply, Unit, User
@@ -42,7 +42,7 @@ class ApiTests(TestCase):
         return self.post('avisos', {'pacienteId': paciente, 'insumo': insumo, 'categoria': categoria, 'dataFalta': str(timezone.localdate() - timedelta(days=dias))})
 
     def test_sem_sessao_nao_ve_dados(self):
-        self.assertEqual(self.estado(), {'usuario': None})
+        self.assertIsNone(self.estado()['usuario'])
         self.assertEqual(self.avisar().status_code, 401)
 
     def test_login_errado_e_conta_desativada(self):
@@ -169,3 +169,18 @@ class ApiTests(TestCase):
         self.entrar(self.fam)
         self.assertEqual(self.post('sessao/renovar').status_code, 200)
         self.assertLess(time.time() - self.client.session['last_activity'], 5)
+
+    @override_settings(DEMO_LOGIN=True)
+    def test_entrar_demo_so_nas_contas_ficticias(self):
+        paula = User.objects.create_user('paula@unidade.exemplo', 'x-senha-forte-9', role='pharmacy', unit=self.unit)
+        self.assertTrue(self.estado()['demo'])
+        self.assertEqual(self.post('entrar/demo', {'perfil': 'farmacia'}).status_code, 200)
+        self.assertEqual(int(self.client.session['_auth_user_id']), paula.pk)
+        self.client.logout()
+        self.assertEqual(self.post('entrar/demo', {'perfil': 'admin'}).status_code, 400)
+        self.assertEqual(self.post('entrar/demo', {'perfil': 'acs'}).status_code, 400)  # joana não existe aqui
+
+    @override_settings(DEMO_LOGIN=False)
+    def test_entrar_demo_desligado(self):
+        self.assertFalse(self.estado()['demo'])
+        self.assertEqual(self.post('entrar/demo', {'perfil': 'farmacia'}).status_code, 404)

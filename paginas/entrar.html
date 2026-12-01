@@ -19,6 +19,9 @@
     .login__caixa { width: min(420px, 100%); animation: sobe 1s var(--suave) .15s both; }
     .login__caixa h2 { font-family: var(--serif); font-size: 2.6rem; font-weight: 400; letter-spacing: -0.03em; line-height: 1; }
     .login__caixa form { display: grid; gap: 16px; margin-top: 28px; }
+    .demo { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--linha); }
+    .demo__botoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 10px; }
+    .demo__botoes .btn { width: 100%; padding-inline: 12px; }
     .login__troca { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--linha); color: var(--texto-2); font-size: .94rem; }
     .login__troca a { color: var(--azul-forte); font-weight: 600; }
     .alerta { padding: 12px 16px; border-radius: 12px; background: var(--vermelho-claro); color: var(--vermelho); font-weight: 600; font-size: .92rem; }
@@ -53,6 +56,14 @@
             <button class="btn btn-azul" type="submit">Entrar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
           </form>
           <p class="login__troca">Recebeu um convite? <a href="#" id="abre-convite">Criar conta</a></p>
+          <div id="demo" class="demo" hidden>
+            <p class="sub">Demonstração com dados fictícios. Entrar como:</p>
+            <div class="demo__botoes">
+              <button class="btn btn-linha" type="button" data-demo="farmacia">Farmácia</button>
+              <button class="btn btn-linha" type="button" data-demo="acs">Agente de Saúde</button>
+              <button class="btn btn-linha" type="button" data-demo="notificante">Familiar</button>
+            </div>
+          </div>
         </div>
         <div id="area-convite" hidden>
           <h2>Criar conta</h2>
@@ -75,7 +86,19 @@
     (function () {
       var qs = new URLSearchParams(location.search), f = document.getElementById("form-entrar"), al = document.getElementById("alerta");
       // Busca a sessão no servidor (e o cookie CSRF usado pelos formulários abaixo)
-      MedKiDB.carregar().then(function () { if (MedKiDB.sessao()) location.replace("app.html"); });
+      MedKiDB.carregar().then(function (r) {
+        if (MedKiDB.sessao()) { location.replace("app.html"); return; }
+        if (r && r.demo) document.getElementById("demo").hidden = false;
+      });
+      document.querySelectorAll("[data-demo]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          al.hidden = true;
+          fetch("/api/entrar/demo", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-CSRFToken": (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "" }, body: JSON.stringify({ perfil: b.dataset.demo }) })
+            .then(function (res) { return res.json(); })
+            .then(function (r) { if (r.erro) { mostra(al, r.erro); return; } return MedKiDB.carregar().then(function () { location.href = "app.html"; }); })
+            .catch(function () { mostra(al, "Sem conexão. Tente de novo."); });
+        });
+      });
       if (qs.has("expirou") && window.MedKiToast) MedKiToast("Sua sessão terminou por inatividade. Entre novamente.");
       function mostra(e, msg) { e.textContent = msg; e.hidden = false; }
       f.addEventListener("submit", function (ev) {

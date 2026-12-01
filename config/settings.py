@@ -13,6 +13,8 @@ if not SECRET_KEY:
     if not secret_file.exists():
         secret_file.write_text(secrets.token_urlsafe(64), encoding='utf-8')
     SECRET_KEY = secret_file.read_text(encoding='utf-8').strip()
+# Botões de demonstração na tela de entrar (contas fictícias do seed_demo), sem senha. Desligar em uso real.
+DEMO_LOGIN = os.getenv('MEDKI_DEMO_LOGIN', '1' if DEBUG else '0') == '1'
 ALLOWED_HOSTS = os.getenv('MEDKI_ALLOWED_HOSTS', 'localhost,127.0.0.1,testserver').split(',')
 CSRF_TRUSTED_ORIGINS = [f'https://{h}' for h in ALLOWED_HOSTS if h not in ('localhost', '127.0.0.1', 'testserver')]
 # Hospedagens como a Vercel entregam HTTPS por um proxy; sem isto o redirecionamento para HTTPS entra em loop
