@@ -1,0 +1,19 @@
+{
+  "name": "MedKi — Aviso de falta de remédio",
+  "short_name": "MedKi",
+  "description": "Avise a falta de remédios e insumos de uso contínuo e acompanhe cada etapa até a entrega.",
+  "lang": "pt-BR",
+  "id": "/paginas/app.html",
+  "start_url": "app.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#0a1f52",
+  "categories": ["health", "medical"],
+  "icons": [
+    { "src": "../assets/img/app/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../assets/img/app/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../assets/img/app/icone-mascaravel-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

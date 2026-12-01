@@ -11,3 +11,13 @@ htmlcov/
 test-results/
 public/
 .vercel/
+.vercel
+.env*
+node_modules/
+assets/ilha/
+
+# Ferramentas locais do editor/agente
+.claude/
+.impeccable/
+.mcp.json
+skills-lock.json

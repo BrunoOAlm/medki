@@ -41,6 +41,7 @@ class UserManager(BaseUserManager):
         return user
 
     def create_superuser(self, email, password, **extra):
+        extra.setdefault('role', User.Role.NOTIFIER)  # perfil é obrigatório; o mais restrito, sem unidade nem pacientes
         return self.create_user(email, password, is_staff=True, is_superuser=True, **extra)
 
 

@@ -1,0 +1,69 @@
+{% extends "admin/base.html" %}
+{# Admin nas cores e fontes da página inicial (assets/css/base.css). Só tema claro, como o site. #}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block dark-mode-vars %}{% endblock %}
+
+{% block extrastyle %}{{ block.super }}
+<link rel="icon" href="/assets/img/app/favicon-48.png" sizes="48x48" type="image/png">
+<meta name="theme-color" content="#0a1f52">
+<style>
+  @font-face { font-family: "Poppins"; src: url("/assets/fonts/Poppins-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
+  @font-face { font-family: "Poppins"; src: url("/assets/fonts/Poppins-SemiBold.ttf") format("truetype"); font-weight: 600; font-display: swap; }
+  @font-face { font-family: "Inter"; src: url("/assets/fonts/Inter-VariableFont_opsz-wght.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
+  :root, html[data-theme="light"], html[data-theme="dark"] {
+    color-scheme: light;
+    --primary: #1287ff;
+    --secondary: #0a1f52;
+    --accent: #a9d8ff;
+    --primary-fg: #fff;
+    --body-fg: #0b1730;
+    --body-bg: #fff;
+    --body-quiet-color: #5b6b86;
+    --body-medium-color: #33425e;
+    --body-loud-color: #0b1730;
+    --header-color: #eef6ff;
+    --header-branding-color: #fff;
+    --header-bg: linear-gradient(102deg, #0b7bff 0%, #2f95ff 38%, #6cb8ff 70%, #b7deff 100%);
+    --header-link-color: #fff;
+    --breadcrumbs-fg: #a9d8ff;
+    --breadcrumbs-link-fg: #fff;
+    --breadcrumbs-bg: #0a1f52;
+    --link-fg: #0a6ff0;
+    --link-hover-color: #0a1f52;
+    --link-selected-fg: #0a1f52;
+    --hairline-color: #e3eaf5;
+    --border-color: #e3eaf5;
+    --darkened-bg: #eef6ff;
+    --selected-bg: #e3eaf5;
+    --selected-row: #eef6ff;
+    --button-fg: #fff;
+    --button-bg: #1287ff;
+    --button-hover-bg: #0a6ff0;
+    --default-button-bg: #0a1f52;
+    --default-button-hover-bg: #0a6ff0;
+    --close-button-bg: #5b6b86;
+    --close-button-hover-bg: #33425e;
+    --object-tools-fg: #fff;
+    --object-tools-bg: #1287ff;
+    --object-tools-hover-bg: #0a6ff0;
+    --message-success-bg: #e3f7ee;
+    --message-warning-bg: #fff3dc;
+    --message-error-bg: #fde8ea;
+    --error-fg: #c62f3c;
+    --font-family-primary: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  #header { background: var(--header-bg); }
+  #site-name, #site-name a { font-family: "Poppins", system-ui, sans-serif; font-weight: 600; }
+  .module h2, .module caption, .inline-group h2 { background: #0a1f52; color: #fff; }
+  .theme-toggle { display: none; }
+</style>
+{% endblock %}
+
+{% block branding %}
+<div id="site-name"><a href="{% url 'admin:index' %}">{{ site_header|default:_('Django administration') }}</a></div>
+{% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}
+{% endblock %}
+
+{% block nav-global %}{% endblock %}

@@ -18,7 +18,7 @@
   --marinho-2: #13306f;
   --texto: #0b1730;
   --texto-2: #4a5873;
-  --texto-3: #6f7c95;
+  --texto-3: #5f6b84; /* 4.7:1 até sobre o azul claro dos blocos (AA) */
   --linha: #e3eaf5;
   --fundo: #ffffff;
   --fundo-2: #f5f9ff;
@@ -101,9 +101,11 @@ button { cursor: pointer; }
 .nav__logo-icone svg { width: 18px; height: 18px; }
 .nav__links { display: flex; gap: var(--nav-gap, 6px); list-style: none; }
 .nav__links a { display: inline-flex; padding: 8px 16px; border-radius: 999px; color: rgba(255,255,255,.9); font-family: var(--ui); font-size: var(--nav-fs, .95rem); font-weight: 400; text-decoration: none; transition: background-color .3s, color .3s; }
-.hero .nav { --nav-fs: clamp(.95rem, calc(100cqw / 1440 * 21), 1.3rem); --nav-gap: clamp(4px, calc(100cqw / 1440 * 14), 22px); }
 .nav__links a:hover { background: rgba(255,255,255,.14); color: #fff; }
 .nav__links a[aria-current="page"] { color: #fff; font-weight: 700; }
+/* Reserva a largura do negrito: o link ativo não empurra os vizinhos ao trocar de página */
+.nav__links a { display: inline-grid; justify-items: center; }
+.nav__links a::after { content: attr(data-t); height: 0; overflow: hidden; visibility: hidden; font-weight: 700; user-select: none; pointer-events: none; }
 .nav__acoes { justify-self: end; display: flex; align-items: center; gap: 10px; }
 .nav__menu { display: none; width: 46px; height: 46px; border: 0; border-radius: 50%; background: rgba(255,255,255,.18); color: #fff; align-items: center; justify-content: center; }
 .nav__menu svg { width: 22px; height: 22px; }
@@ -212,3 +214,11 @@ textarea.inp { min-height: 120px; resize: vertical; }
 @media print {
   .nav, .rodape, .gaveta, .toast { display: none !important; }
 }
+
+/* Botão "Instalar app" (pwa.js) */
+.instalar { position: fixed; right: 18px; bottom: 18px; z-index: 85; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; background: var(--marinho); box-shadow: 0 12px 28px -14px rgba(10, 31, 82, .55); }
+.instalar[hidden] { display: none; }
+.instalar__btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px 8px 8px; border: 0; border-radius: 999px; background: transparent; color: #fff; font-family: var(--ui); font-size: .9rem; font-weight: 600; cursor: pointer; }
+.instalar__btn img { border-radius: 6px; }
+.instalar__fechar { width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #fff; font-size: .8rem; cursor: pointer; }
+.instalar button:focus-visible { outline: 3px solid #ffb703; outline-offset: 2px; }

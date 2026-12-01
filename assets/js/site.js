@@ -23,7 +23,7 @@
   function nav(atual, fixa) {
     return '<div class="wrap nav__barra">' +
       '<a class="nav__logo" href="' + RAIZ + 'figma/index.html" aria-label="MedKi — página inicial">MedKi</a>' +
-      '<nav aria-label="Principal"><ul class="nav__links">' + LINKS.map(function (l) { return '<li><a href="' + l[0] + '"' + (l[2] === atual ? ' aria-current="page"' : "") + ">" + l[1] + "</a></li>"; }).join("") + "</ul></nav>" +
+      '<nav aria-label="Principal"><ul class="nav__links">' + LINKS.map(function (l) { return '<li><a href="' + l[0] + '" data-t="' + l[1] + '"' + (l[2] === atual ? ' aria-current="page"' : "") + ">" + l[1] + "</a></li>"; }).join("") + "</ul></nav>" +
       '<div class="nav__acoes"><a class="btn ' + (fixa ? "btn-azul" : "btn-vidro") + ' btn-sm btn-entrar-desk" href="' + P("entrar.html") + '">Entrar</a>' +
       '<button class="nav__menu" type="button" aria-label="Abrir menu" aria-expanded="false" data-abre-menu>' + ICONE.menu + "</button></div></div>";
   }
@@ -104,22 +104,38 @@
     });
   }
 
-  // Calculadora de prioridade (RN05)
+  // Calculadora de prioridade (RN05): o aviso simulado aparece numa régua de 0 a 15 pts junto de três avisos fixos
   function calculadora() {
     var box = $("#calc"); if (!box) return;
     var pesos = { insulina: 5, antihipertensivo: 3, fralda: 2, outro: 1 };
-    var nomes = { insulina: "Insulina", antihipertensivo: "Anti-hipertensivo", fralda: "Fralda geriátrica", outro: "Outro" };
+    var MAX = 15; // fim da régua; acima disso o marcador fica encostado no fim
+    var naRegua = function (t) { return Math.min(t, MAX) / MAX * 100 + "%"; };
+    // a ordem é a antiguidade: o aviso simulado é o mais novo e perde os empates
+    var outros = [{ nome: "Lúcia", total: 4 }, { nome: "Carlos", total: 7 }, { nome: "Maria", total: 10 }];
+    var regua = $("#calc-regua", box), voce = $("#calc-voce", box);
+    outros.forEach(function (p) {
+      var m = document.createElement("span");
+      m.className = "regua__outro"; m.style.left = naRegua(p.total);
+      m.innerHTML = '<span class="regua__rot">' + p.nome + " <b>" + p.total + "</b></span>";
+      regua.insertBefore(m, voce);
+    });
+    var nivel = function (t) { return t >= 12 ? ["Crítica", "critica"] : t >= 8 ? ["Alta", "alta"] : t >= 4 ? ["Média", "media"] : ["Normal", "normal"]; };
+
     var pinta = function () {
       var cat = ($("input[name=calc-cat]:checked", box) || {}).value || "insulina";
       var dias = +$("#calc-dias", box).value, cinco = $("#calc-cinco", box).checked;
-      var total = pesos[cat] + dias + (cinco ? 2 : 0);
+      var total = pesos[cat] + dias + (cinco ? 2 : 0), nv = nivel(total);
       $("#calc-dias-v", box).textContent = dias + (dias === 1 ? " dia" : " dias");
       $("#calc-total", box).textContent = total;
-      $("#calc-conta", box).innerHTML = "<span>" + nomes[cat] + " <b>+" + pesos[cat] + "</b></span><span>Dias sem o insumo <b>+" + dias + "</b></span><span>5 ou mais medicamentos <b>+" + (cinco ? 2 : 0) + "</b></span>";
-      var nivel = total >= 12 ? ["Muito alta", "var(--vermelho)"] : total >= 8 ? ["Alta", "var(--ambar)"] : total >= 4 ? ["Média", "var(--azul-forte)"] : ["Normal", "var(--verde)"];
-      var n = $("#calc-nivel", box); n.textContent = nivel[0]; n.style.color = nivel[1];
-      $("#calc-barra", box).style.width = Math.min(100, total / 20 * 100) + "%";
-      var pulso = $("#calc-total", box); pulso.classList.remove("pulsa"); void pulso.offsetWidth; pulso.classList.add("pulsa");
+      $("#calc-total", box).nextSibling.textContent = total === 1 ? " ponto" : " pontos";
+      var pilula = $("#calc-nivel", box);
+      pilula.textContent = "Prioridade " + nv[0]; pilula.className = "calc__pilula calc__pilula--" + nv[1];
+      voce.style.left = naRegua(total);
+      $("#calc-cheio", box).style.width = naRegua(total);
+      var frente = outros.filter(function (p) { return p.total >= total; }); // empate: o mais antigo vem antes
+      var empate = outros.some(function (p) { return p.total === total; });
+      $("#calc-pos", box).innerHTML = "<b>#" + (frente.length + 1) + " de " + (outros.length + 1) + "</b> na fila" +
+        (empate ? " <span>· empate: o aviso mais antigo vem antes</span>" : "");
     };
     box.addEventListener("input", pinta); pinta();
   }

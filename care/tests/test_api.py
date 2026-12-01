@@ -158,3 +158,14 @@ class ApiTests(TestCase):
         csrf = Client(enforce_csrf_checks=True)
         csrf.force_login(self.fam)
         self.assertEqual(csrf.post('/api/avisos', '{}', content_type='application/json').status_code, 403)
+
+    def test_sessao_expira_apos_30_min_parado_e_renova(self):
+        import time
+        self.entrar(self.fam)
+        sessao = self.client.session
+        sessao['last_activity'] = time.time() - 1801
+        sessao.save()
+        self.assertIsNone(self.estado()['usuario'])
+        self.entrar(self.fam)
+        self.assertEqual(self.post('sessao/renovar').status_code, 200)
+        self.assertLess(time.time() - self.client.session['last_activity'], 5)

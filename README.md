@@ -34,9 +34,17 @@ O Django serve tudo no mesmo endereço:
 | --- | --- |
 | `/figma/index.html` e `/paginas/` | Site e painel (front em HTML, CSS e JavaScript) |
 | `/api/` | API JSON usada pelo painel; as regras ficam em `care/services.py` e `care/selectors.py` (`care/api.py` só traduz o formato) |
-| `/classico/` | Telas originais renderizadas pelo Django, mantidas como alternativa |
+| `/admin/` | Admin do Django para a equipe técnica: unidades, microáreas, contas, insumos, pacientes e vínculos. Avisos, histórico e convites são só consulta (status muda apenas pelo fluxo do app, que registra o histórico) |
 
 O front não funciona aberto direto do disco nem em outro servidor: ele precisa da API no mesmo endereço (sessão e CSRF).
+
+Para entrar no `/admin/`, crie um superusuário (o comando pede e-mail e senha; o perfil fica como Notificante, sem unidade):
+
+```powershell
+.\.venv\Scripts\python.exe manage.py createsuperuser
+```
+
+O painel é um app instalável (PWA): em `/paginas/` o navegador oferece "Instalar app" (Android e computador) ou "Adicionar à Tela de Início" (iPhone, pelo Safari). O service worker (`paginas/sw.js`) guarda só a casca do app; respostas da `/api/` nunca vão para o cache. Ao mudar arquivos pré-carregados, troque `VERSAO` em `paginas/sw.js`.
 
 O comando `seed_demo` cria a unidade fictícia, duas microáreas, o catálogo, seis pacientes, vínculos e 90 dias de avisos para os indicadores. É idempotente: não troca senhas nem sobrescreve registros existentes. Gera uma senha aleatória **impressa somente no terminal**, comum a todas as contas:
 
@@ -85,8 +93,6 @@ Entregue e Cancelada são finais. Uma nova falta após encerramento é uma nova 
 .\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run
 .\.venv\Scripts\python.exe manage.py test --noinput -v 2
 .\.venv\Scripts\python.exe -m pip check
-# Depois de seed_demo, gera artefatos fictícios na pasta ignorada .evidence:
-.\.venv\Scripts\python.exe scripts\verify_exports.py
 ```
 
 No Linux/macOS, troque o executável por `.venv/bin/python`. Os testes usam **test.sqlite3 separado**, nunca o banco local. O teste concorrente usa duas conexões/threads reais contra banco em arquivo e barreira de sincronização; não usa SQLite em memória. Na limpeza exclusiva dos testes transacionais, os gatilhos são temporariamente retirados e restaurados para permitir o `flush` do Django.
@@ -131,7 +137,7 @@ Não há painel Django Admin nem rotas genéricas que permitam modificar histór
 
 ## Publicar na Vercel com banco Neon
 
-A Vercel serve o site (`figma/`, `paginas/`, `assets/`, `static/`) como arquivos e roda o Django como função (`api/index.py`, `vercel.json`). O banco é Postgres no Neon; sem `DATABASE_URL`, o projeto continua usando SQLite local.
+A Vercel serve o site (`figma/`, `paginas/`, `assets/`) como arquivos e roda o Django como função (`api/index.py`, `vercel.json`). O banco é Postgres no Neon; sem `DATABASE_URL`, o projeto continua usando SQLite local.
 
 1. **Neon**: crie um projeto e copie a *connection string* (`postgresql://...?sslmode=require`).
 2. **Criar as tabelas e os dados de demonstração** (uma vez, da sua máquina):
