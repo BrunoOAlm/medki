@@ -34,15 +34,8 @@ O Django serve tudo no mesmo endereço:
 | --- | --- |
 | `/figma/index.html` e `/paginas/` | Site e painel (front em HTML, CSS e JavaScript) |
 | `/api/` | API JSON usada pelo painel; as regras ficam em `care/services.py` e `care/selectors.py` (`care/api.py` só traduz o formato) |
-| `/admin/` | Admin do Django para a equipe técnica: unidades, microáreas, contas, insumos, pacientes e vínculos. Avisos, histórico e convites são só consulta (status muda apenas pelo fluxo do app, que registra o histórico) |
 
 O front não funciona aberto direto do disco nem em outro servidor: ele precisa da API no mesmo endereço (sessão e CSRF).
-
-Para entrar no `/admin/`, crie um superusuário (o comando pede e-mail e senha; o perfil fica como Notificante, sem unidade):
-
-```powershell
-.\.venv\Scripts\python.exe manage.py createsuperuser
-```
 
 O painel é um app instalável (PWA): em `/paginas/` o navegador oferece "Instalar app" (Android e computador) ou "Adicionar à Tela de Início" (iPhone, pelo Safari). O service worker (`paginas/sw.js`) guarda só a casca do app; respostas da `/api/` nunca vão para o cache. Ao mudar arquivos pré-carregados, troque `VERSAO` em `paginas/sw.js`.
 

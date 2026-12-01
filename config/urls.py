@@ -1,7 +1,4 @@
-from pathlib import Path
-
 from django.conf import settings
-from django.contrib import admin
 from django.urls import include, path, re_path
 from django.views.generic import RedirectView
 from django.views.static import serve
@@ -26,9 +23,6 @@ api_urls = [
 
 urlpatterns = [
     path('', RedirectView.as_view(url='/figma/index.html')),
-    path('admin/', admin.site.urls),
-    # CSS e JS do admin direto do pacote do Django: sem DEBUG nada serve /static/, e a Vercel não roda collectstatic
-    re_path(r'^static/admin/(?P<path>.+)$', serve, {'document_root': Path(admin.__file__).parent / 'static' / 'admin'}),
     path('api/', include(api_urls)),
     # Site e painel estáticos, servidos pelo Django para ficarem na mesma origem da API (sessão e CSRF)
     re_path(r'^(?P<path>(?:figma|paginas|assets)/.+)$', serve, {'document_root': settings.BASE_DIR}),
