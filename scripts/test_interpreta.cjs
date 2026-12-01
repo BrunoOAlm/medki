@@ -1,6 +1,9 @@
-// Testes do interpretador de pedidos (assets/js/interpreta.js). Rode: node scripts/test_interpreta.js
+// Testes do interpretador de pedidos (assets/js/interpreta.js). Rode: node scripts/test_interpreta.cjs
 const assert = require("assert");
-const { interpretar } = require("../assets/js/interpreta.js");
+// interpreta.js é script de navegador; com "type": "module" no package.json o Node o leria como ESM, então roda num contexto à parte
+const modulo = { exports: {} };
+new Function("module", require("fs").readFileSync(require("path").join(__dirname, "../assets/js/interpreta.js"), "utf8"))(modulo);
+const { interpretar } = modulo.exports;
 
 const hoje = new Date(2026, 10, 27, 10); // sexta-feira, 27/11/2026
 const ana = [

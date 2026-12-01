@@ -1,7 +1,7 @@
 // Service worker do app instalável (escopo /paginas/).
 // Guarda só a casca do app (HTML, CSS, JS, fontes, imagens). A API nunca passa pelo cache:
 // são dados de pacientes e da sessão, e precisam vir sempre do servidor.
-const VERSAO = 'medki-v1'; // trocar a cada mudança no que é pré-carregado
+const VERSAO = 'medki-v2'; // trocar a cada mudança no que é pré-carregado
 const CASCA = [
   'app.html',
   'entrar.html',

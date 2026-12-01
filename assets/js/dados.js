@@ -72,12 +72,12 @@
     var ini = new Date(Date.now() - dias * DIA), todas = db.notificacoes.filter(function (n) { return new Date(n.criadoEm) >= ini; });
     var entregues = todas.filter(function (n) { return n.status === "Entregue"; });
     var tempos = entregues.map(function (n) { var e = n.historico.filter(function (h) { return h.status === "Entregue"; }).pop(); return (new Date(e.data) - new Date(n.criadoEm)) / DIA; });
-    var media = tempos.length ? tempos.reduce(function (a, b) { return a + b; }, 0) / tempos.length : 0;
-    var ate7 = tempos.length ? tempos.filter(function (t) { return t <= 7; }).length / tempos.length * 100 : 0;
-    var porCat = {}, porArea = {}, porPac = {};
-    todas.forEach(function (n) { var p = paciente(n.pacienteId) || {}; porCat[n.categoria] = (porCat[n.categoria] || 0) + 1; porArea[p.microarea] = (porArea[p.microarea] || 0) + 1; });
+    var media = tempos.length ? tempos.reduce(function (a, b) { return a + b; }, 0) / tempos.length : null; // sem entregas: indefinido, não zero
+    var ate7 = tempos.length ? tempos.filter(function (t) { return t <= 7; }).length / tempos.length * 100 : null;
+    var porCat = {}, porArea = {}, porPac = {}, porIns = {};
+    todas.forEach(function (n) { var p = paciente(n.pacienteId) || {}; porCat[n.categoria] = (porCat[n.categoria] || 0) + 1; porArea[p.microarea] = (porArea[p.microarea] || 0) + 1; porIns[n.insumo] = (porIns[n.insumo] || 0) + 1; });
     var ini90 = new Date(Date.now() - 90 * DIA); db.notificacoes.forEach(function (n) { if (new Date(n.criadoEm) >= ini90) porPac[n.pacienteId] = (porPac[n.pacienteId] || 0) + 1; });
-    return { total: todas.length, abertas: todas.filter(emAberto).length, atrasadas: todas.filter(emAtraso).length, entregues: entregues.length, canceladas: todas.filter(function (n) { return n.status === "Cancelada"; }).length, mediaDias: media, pctAte7: ate7, porCategoria: porCat, porMicroarea: porArea, recorrencia: porPac, lista: todas };
+    return { total: todas.length, abertas: todas.filter(emAberto).length, atrasadas: todas.filter(emAtraso).length, entregues: entregues.length, canceladas: todas.filter(function (n) { return n.status === "Cancelada"; }).length, mediaDias: media, pctAte7: ate7, porCategoria: porCat, porMicroarea: porArea, porInsumo: porIns, recorrencia: porPac, lista: todas };
   }
 
   // ---------- ações (retornam Promise com { ok } ou { erro }) ----------
