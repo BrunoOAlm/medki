@@ -111,7 +111,7 @@ figma/           página inicial do site
 paginas/         páginas do site, tela de entrar e painel (app.html)
 assets/          CSS, JavaScript, imagens e fontes
 ilhas/           código-fonte da ilha React (compilado para assets/ilha/)
-docs/            requisitos consultados, diagramas e registro de validação
+docs/            requisitos consultados, diagramas, rastreabilidade e registro de validação
 ```
 
 ## Rodar localmente
@@ -167,7 +167,7 @@ node scripts/test_interpreta.cjs
 node --test ilhas/ciclo-status/dados.test.js
 ```
 
-Os testes do Django usam um banco separado e cobrem permissões por perfil, isolamento de unidade, microárea e vínculo, convites, duplicidade com envios simultâneos, cálculo e desempate da prioridade, transições de status, histórico imutável, prazos, expiração da sessão e login de demonstração. O registro das verificações está em [docs/VALIDACAO.md](docs/VALIDACAO.md).
+Os testes do Django usam um banco separado e cobrem permissões por perfil, isolamento de unidade, microárea e vínculo, convites, duplicidade com envios simultâneos, cálculo e desempate da prioridade, transições de status, histórico imutável, prazos, expiração da sessão e login de demonstração. O registro das verificações está em [docs/VALIDACAO.md](docs/VALIDACAO.md). A ligação de cada requisito prioritário à regra, ao endpoint e ao caso de teste, com os cenários CT-01 a CT-03 (resultado esperado e obtido), está em [docs/RASTREABILIDADE.md](docs/RASTREABILIDADE.md).
 
 ## Publicar (Vercel + Neon)
 
