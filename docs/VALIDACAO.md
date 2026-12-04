@@ -1,61 +1,58 @@
-# Validação observada — 23/11/2026
+# Validação observada
 
-Ambiente: Windows, Python 3.12.14, Django 5.2.19, SQLite em arquivo, ReportLab 4.5.1. Repositório local isolado: `Faculdade/medki`, branch `feature/mvp-medki`. Dados exclusivamente fictícios. Consulte o README para instalação reproduzível.
+Dados exclusivamente fictícios em todas as rodadas. Instalação reproduzível no README. A ligação requisito → regra → endpoint → caso de teste está em [RASTREABILIDADE.md](RASTREABILIDADE.md).
 
-## Comandos e resultados
+## Rodada atual — 04/12/2026
 
-| Comando / ação | Resultado efetivamente observado |
+Ambiente: Windows, Python 3.12.10, Django 5.2.19, SQLite em arquivo, Node 24.18.0. Branch `feat/pwa-admin-ciclo`, commit `5e63a2d`.
+
+Arquitetura verificada: regras em `care/services.py`, `care/permissions.py` e `care/models.py`; consultas por perfil em `care/selectors.py`; API JSON em `care/api.py` (rotas em `config/urls.py`); front estático em `figma/`, `paginas/` e `assets/`.
+
+| Comando | Resultado observado |
 | --- | --- |
-| `git clone https://github.com/BrunoOAlm/medki.git medki` | Clone concluído com aviso de repositório vazio; nenhuma branch base/código existente. A primeira tentativa de `git ls-remote` dentro do sandbox não alcançou o GitHub; clone autorizado fora do sandbox confirmou o estado. |
-| `git switch -c feature/mvp-medki` | Branch de trabalho criada. Arquivos acadêmicos do repositório pai preservados. |
-| `python --version` | Alias WindowsApps indisponível neste host. Usado executável Python 3.12.14 do runtime local para criar `.venv`. Não é dependência obrigatória do projeto. |
-| `python -m venv .venv` | Ambiente virtual criado. |
-| `.venv\Scripts\python.exe -m pip install "Django>=5.2.8,<5.3" "reportlab>=4.4,<5"` | Instalação concluída; versões exatas registradas em `requirements.lock`. |
-| `.venv\Scripts\python.exe manage.py makemigrations care` | Migração inicial gerada. Na primeira checagem, a associação M:N exigiu `through_fields` devido às duas FKs de usuário no vínculo; corrigido antes de migrar. |
-| `.venv\Scripts\python.exe manage.py migrate --noinput` | Todas as migrações aplicadas com sucesso, incluindo `care.0001_initial` e `care.0002_history_immutable`. |
-| `.venv\Scripts\python.exe manage.py showmigrations care` | Ambas as migrações marcadas `[X]`. |
 | `.venv\Scripts\python.exe manage.py check` | `System check identified no issues (0 silenced).` |
-| `.venv\Scripts\python.exe manage.py makemigrations --check --dry-run` | `No changes detected`. |
+| `.venv\Scripts\python.exe manage.py makemigrations --check --dry-run` | `No changes detected` |
 | `.venv\Scripts\python.exe -m pip check` | `No broken requirements found.` |
-| `.venv\Scripts\python.exe manage.py test --noinput -v 2` | **Rodada final: 30 testes em 6,992 segundos, todos OK.** Banco de testes separado criado, migrado e destruído pelo Django. |
-| `.venv\Scripts\python.exe manage.py seed_demo` | Unidade, microáreas, catálogo, paciente, três perfis e duas notificações fictícias criados. Senha gerada apenas na saída local. Segunda execução preservou contas/senhas/registros, confirmando idempotência. |
-| `.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000 --noreload` | Servidor iniciado em segundo plano. `Invoke-WebRequest http://127.0.0.1:8000/entrar/ -UseBasicParsing` retornou **HTTP 200**. |
-| `.venv\Scripts\python.exe scripts/verify_exports.py` | CSV: HTTP 200, 393 bytes. PDF: HTTP 200, 2464 bytes. Artefatos salvos somente em `.evidence/`, ignorada. |
-| `pdftoppm -png -scale-to 1500 -singlefile .evidence/indicadores.pdf .evidence/indicadores` e abertura do PNG | PDF renderizado e examinado visualmente: título, tabela, acentos e notas legíveis, sem cortes ou sobreposição. O Poppler emitiu avisos de fontes de fallback do host, sem impedir renderização. Extração com pypdf confirmou uma página e o conteúdo esperado. |
-| `git check-ignore db.sqlite3 .secret_key .venv .evidence .env` | Todos os cinco destinos confirmados como ignorados. |
-| `git diff --check` | Sem erros de whitespace antes dos commits. |
-
-Rodadas intermediárias detectaram um conflito de nome da função de preparação dos testes com `TestCase.fixtures` e uma remoção indevida do import `Supply` durante limpeza. Ambos foram corrigidos; a rodada final acima inclui os caminhos afetados. Não há falha de teste pendente conhecida.
+| `.venv\Scripts\python.exe manage.py test --noinput` | **35 testes, todos OK** (`test_api.py`, `test_domain.py`, `test_rastreabilidade.py`) |
+| `.venv\Scripts\python.exe manage.py test care.tests.test_rastreabilidade --noinput -v 2` | CT-01, CT-02 e CT-03 OK; esperado e obtido em [RASTREABILIDADE.md](RASTREABILIDADE.md#casos-de-teste-com-resultado-esperado-e-obtido) |
+| `node scripts/test_interpreta.cjs` | `interpreta: 12 casos ok` |
+| `node --test ilhas/ciclo-status/dados.test.js` | 3 testes, 3 aprovados, 0 falhas |
+| `git check-ignore db.sqlite3 .secret_key .venv .env` | Os quatro destinos ignorados |
+| CI GitHub Actions `Django checks` (push e PR #1) | `success` |
 
 ## Evidências de aceitação
 
+`T:` = `care/tests/test_api.py`, `D:` = `care/tests/test_domain.py`, `CT-xx` = `care/tests/test_rastreabilidade.py`.
+
 | Área / requisito | Evidência executada | Resultado |
 | --- | --- | --- |
-| Fluxo completo RF01–RF05, RF10, RF13 | Teste HTTP: ACS cria paciente → gera convite → nova conta aceita com senha hash → notificante revisa sem gravar → confirma → Farmácia avança três etapas → notificante consulta Entregue e quatro entradas do histórico | Atendido localmente, incluindo formulários e templates; não é um ensaio visual de navegador |
-| RN01/RN02/RN09, RF02/RF13 | Perfis sem permissão recebem 403; registro fora do escopo recebe 404; notificante sem vínculo não obtém a duplicada; responsável não acessa contas de outra unidade; área forjada no POST não muda a do ACS | Atendido |
-| RN04/RF06 | Dois envios sincronizados por `Barrier` em threads/conexões independentes no SQLite em arquivo | Um ID, uma criação, uma devolução do existente, um histórico; índice também bloqueia tentativa direta de inserção duplicada |
-| RN05/RF07–RF08 | Pesos 5/3/2/1, dias, quatro medicamentos + fralda sem bônus, cinco medicamentos com bônus, mudança de dia e empate por antiguidade | Atendido |
-| Otimização de consultas | `assertNumQueries(2)` para fila e acesso aos dados dos cartões com múltiplas notificações | Sem consultas por item nos cartões; não demonstra meta RNF09 em 4G |
-| RN06–RN07/RF10–RF12 | Transições válidas/inválidas, tentativa em Saiu para entrega, cancelamento por perfil/autor/estado, motivo obrigatório, finais bloqueados | Atendido |
-| Concorrência no atendimento | Dois avanços simultâneos com estado esperado Pendente | Um avanço para Em separação; outra ação rejeitada como desatualizada; exatamente duas entradas incluindo abertura |
-| RN09/RNF07 | Tentativa de edição/exclusão via instância, QuerySet e SQL direto | Bloqueadas; gatilhos ativos no SQLite |
-| RN08/RF14 | Sexta + dois dias úteis = terça; sete corridos; instante exato do prazo e instante posterior; primeira resposta preservada após tentativa; prazo antigo preservado após ajuste da unidade | Atendido conforme calendário provisório documentado |
-| RF09 | Status, categoria, microárea e atraso em consultas HTTP | Atendido |
-| RF15/RF16 | Entrega com duração controlada de cinco dias: média 5,0; percentual 100%; recorrência 1; unidade alheia total 0; período invertido rejeitado | Atendido conforme definição de coorte do README |
-| RF16/segurança | Respostas PDF/CSV, assinatura `%PDF-`, fórmula de planilha neutralizada no CSV, texto de script escapado no HTML | Atendido |
-| RF04 | Convite expirado/usado, profissional não convertido em notificante, conta existente exige autenticação do e-mail correto | Atendido |
-| RNF05/RNF06 | Login por e-mail sem distinção de caixa, conta desativada, CSRF, métodos POST, cache privado/no-store, expiração por inatividade e renovação | Atendido nos controles locais testados; TLS não exercitado |
+| RN04 / RF05–RF07, RF13 · registro de falta | CT-01: familiar registra insulina para `P-0901` pela API; reenvio igual | 201 em Pendente, prioridade 7, 1 histórico; reenvio devolve `duplicada` sem gravar |
+| RN06–RN07 / RF10–RF12 · transição inválida | CT-02; T: `test_rn06_rn07_ciclo_de_status`; D: `test_valid_transitions_failed_delivery_and_history`, `test_unauthorized_transitions_and_cancellations` | 400 em tentativa sem sucesso a partir de Pendente e em qualquer ação após Entregue; estado intacto |
+| RN01 / RNF05 · perfil sem permissão | CT-03; T: `test_rn07_notificante_cancela_o_proprio_pendente`, `test_rf02_contas_e_rn08_prazos_so_para_o_responsavel` | 403 para familiar e ACS ao mudar status; nada gravado |
+| RN01 / RF01 · login | T: `test_sem_sessao_nao_ve_dados`, `test_login_errado_e_conta_desativada` | 401 sem sessão, 400 senha errada, 403 conta desativada |
+| RN02 / RF03–RF04 · paciente e convite | T: `test_rn02_rf03_cadastro_de_paciente`, `test_rf04_convite_novo_e_conta_existente` | Microárea vem da conta do ACS; iniciais validadas; convite de uso único |
+| RN09 / RF13 · visibilidade | T: `test_rn09_visibilidade_por_perfil`; D: `test_isolation_and_registration_roles` | Cada perfil vê só o seu escopo |
+| RN04 / RF06 · concorrência | D: `test_simultaneous_submissions`, `test_database_constraint_rejects_bypass` | Um aviso criado, o outro envio recebe o existente; índice bloqueia inserção direta |
+| RN05 / RF07–RF08 · prioridade e fila | T: `test_rn05_prioridade_ignora_fralda`; D: `test_priority_weights_days_and_only_medications_count`, `test_queue_tie_oldest_first`, `test_queue_has_no_per_row_queries` | Pesos, dias, bônus de 5 medicamentos e desempate conferidos |
+| Atendimento concorrente | D: `test_stale_update_rejected`, `test_simultaneous_status_updates_only_one_advances` | Um avanço aceito, o outro recusado como desatualizado |
+| RN08 / RF14 · prazos | D: `test_deadlines_weekend_boundary_and_overdue`, `test_first_response_preserved_after_failed_delivery` | Sexta + 2 dias úteis = terça; atraso só em abertos |
+| RN09 / RNF07 · histórico imutável | D: `test_history_immutable_even_queryset_and_sql`; T: `test_historico_nao_muda_e_api_exige_csrf` | Edição/exclusão bloqueadas por instância, QuerySet e SQL |
+| RNF05 / RNF06 · CSRF e sessão | T: `test_historico_nao_muda_e_api_exige_csrf`, `test_sessao_expira_apos_30_min_parado_e_renova` | 403 sem CSRF; sessão expira após 30 min e renova |
+| Login de demonstração | T: `test_entrar_demo_so_nas_contas_ficticias`, `test_entrar_demo_desligado` | Só contas fictícias e só com `DEMO_LOGIN` ligado |
 
 ## Limitações da verificação
 
-- **Inspeção visual do site no navegador não executada.** O inventário não disponibilizou navegador controlável; ao tentar selecionar o Opera, a ferramenta encerrou Computer Use porque não conseguiu determinar a URL atual no Windows com segurança. Nenhum contorno foi tentado. Fluxos HTTP e templates passaram nos testes, mas responsividade visual, leitor de tela, zoom a 200%, aviso de sessão e reconexão devem ser conferidos pelo grupo.
-- **Diagramas são outra evidência:** as seis imagens oficiais foram efetivamente abertas e interpretadas fora dessa tentativa de navegação, antes do bloqueio. Veja `DIAGRAMAS.md`.
-- Não foi executada auditoria integral WCAG/LGPD, teste de carga/rede 4G, teste em celular real, TLS ou implantação pública. Não se declara conformidade integral nesses itens.
-- A configuração de produção existe, mas não foi usada contra infraestrutura de produção. A CI foi escrita e não executada no GitHub, pois o remoto estava vazio e não houve publicação.
-- O teste de queda de conexão/recuperação do rascunho é pendente de navegador. O teste de sessão valida o servidor; não comprova o diálogo JavaScript.
+- **RF15–RF16 (indicadores e exportação CSV/PDF)** são calculados no navegador (`assets/js/dados.js`, `assets/js/app.js`). Não há teste automatizado; conferir manualmente no painel.
+- **RF08–RF09:** a ordenação e os filtros da tela rodam no navegador. `selectors.queue` aplica as mesmas regras no servidor e está testado, mas nenhum endpoint o usa.
+- Não houve inspeção visual automatizada no navegador nesta rodada: responsividade, leitor de tela, zoom de 200%, aviso de sessão e reconexão (RNF02, RNF06 no cliente, RNF08) devem ser conferidos pelo grupo.
+- Não foram feitos auditoria integral WCAG/LGPD, teste de carga ou de rede 4G (RNF09) nem teste em celular real.
 
 ## Revisão de segurança delimitada
 
-Foram examinados `models.py`, `forms.py`, `services.py`, `views.py`, `reports.py`, middleware, configuração e templates quanto a autorização, dados mínimos, CSRF, escape, injeção em CSV, convites e exposição de segredos. A consulta sempre limita paciente/unidade antes de buscar dados de detalhe ou duplicidade. O horário vem do servidor; o formulário não aceita status/autor/unidade como autoridade. Não há operações remotas, pacientes reais nem envio de mensagens.
+Examinados `services.py`, `permissions.py`, `selectors.py`, `api.py`, `middleware.py` e a configuração. Toda ação passa por `protegido` (sessão obrigatória) e pela verificação de perfil no serviço; as consultas limitam paciente e unidade pelo perfil antes de buscar detalhe ou duplicidade (registro fora do escopo dá 404). Horário, status, autor e unidade vêm do servidor, nunca do corpo da requisição. API com CSRF e só POST para escrita.
 
-Limites materiais: sem limitação de tentativas de login, sem auditoria contra administrador do banco, rascunho depende do navegador, uso institucional exige retenção/direitos/backups e controles de produção. Esta revisão não é uma auditoria externa nem uma certificação de segurança.
+Limites: sem limite de tentativas de login, sem auditoria contra administrador do banco, rascunho do aviso depende do navegador. Esta revisão não é auditoria externa nem certificação.
+
+## Histórico — rodada de 23/11/2026
+
+A primeira rodada validou a versão inicial do MVP, com páginas geradas pelo servidor (`care/views.py`, `care/forms.py`, `care/reports.py`, `templates/`) e PDF por ReportLab (`scripts/verify_exports.py`). Esses arquivos foram removidos quando o front passou a ser estático e consumir a API JSON; o PDF hoje é gerado pela impressão do navegador. Resultado daquela rodada: 30 testes OK, migrações aplicadas, `seed_demo` idempotente, servidor local com HTTP 200 em `/entrar/`, CSV e PDF exportados. Os detalhes estão no histórico do Git deste arquivo.
