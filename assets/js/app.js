@@ -697,16 +697,7 @@
       $("#i-per").addEventListener("change", e => { periodo = +e.target.value; recarrega(); });
       $("#i-pdf").addEventListener("click", () => window.print());
       $("#i-csv").addEventListener("click", () => {
-        const I3 = D.indicadores(periodo);
-        const n2 = (v, c) => v == null ? "—" : num(v, c);
-        const linhas = [["indicador", "valor"], ["periodo_dias", periodo], ["avisos_no_periodo", I3.total], ["entregas", I3.entregues], ["tempo_medio_ate_entrega_dias", n2(I3.mediaDias, 1)], ["percentual_entregas_ate_7_dias", n2(I3.pctAte7, 0)], ["em_atraso", I3.atrasadas], ["cancelados", I3.canceladas], []]
-          .concat([["falhas_por_insumo", "quantidade"]], Object.keys(I3.porInsumo).map(k => [k, I3.porInsumo[k]]), [[]])
-          .concat([["falhas_por_microarea", "quantidade"]], Object.keys(I3.porMicroarea).sort().map(k => [k, I3.porMicroarea[k]]), [[]])
-          .concat([["recorrencia_90_dias_paciente", "avisos"]], Object.keys(I3.recorrencia).map(k => [k, I3.recorrencia[k]]), [[]])
-          .concat([["protocolo", "paciente", "microarea", "insumo", "categoria", "data_falta", "aberto_em", "status", "em_atraso", "prioridade"]], I3.lista.map(n => { const p = D.paciente(n.pacienteId) || {}; return [n.id, n.pacienteId, p.microarea, n.insumo, D.CATEGORIAS[n.categoria].nome, n.dataFalta, n.criadoEm, n.status, D.emAtraso(n) ? "sim" : "nao", D.prioridade(n).total]; }));
-        // célula iniciada por = + - @ vira fórmula no Excel; o apóstrofo a mantém como texto
-        const cel = c => { const t = String(c == null ? "" : c); return '"' + (/^[=+\-@\t\r]/.test(t) ? "'" + t : t).replace(/"/g, '""') + '"'; };
-        const csv = "﻿" + linhas.map(l => l.map(cel).join(";")).join("\r\n");
+        const csv = D.csvIndicadores(periodo);
         const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = "medki-indicadores-" + periodo + "dias.csv"; document.body.appendChild(a); a.click(); a.remove(); toast("Planilha CSV gerada.", "ok");
       });
     }

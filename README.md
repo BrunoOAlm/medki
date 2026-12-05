@@ -164,6 +164,7 @@ O `seed_demo` cria uma unidade fictícia, duas microáreas, o catálogo de insum
 .\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run
 .\.venv\Scripts\python.exe manage.py test --noinput -v 2
 node scripts/test_interpreta.cjs
+node scripts/test_indicadores.cjs
 node --test ilhas/ciclo-status/dados.test.js
 ```
 
