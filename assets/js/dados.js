@@ -80,6 +80,21 @@
     return { total: todas.length, abertas: todas.filter(emAberto).length, atrasadas: todas.filter(emAtraso).length, entregues: entregues.length, canceladas: todas.filter(function (n) { return n.status === "Cancelada"; }).length, mediaDias: media, pctAte7: ate7, porCategoria: porCat, porMicroarea: porArea, porInsumo: porIns, recorrencia: porPac, lista: todas };
   }
 
+  // ---------- exportação CSV (RF16): indicadores do período seguidos da lista de avisos ----------
+  function csvIndicadores(periodo) {
+    var I3 = indicadores(periodo);
+    var n2 = function (v, c) { return v == null ? "—" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: c, maximumFractionDigits: c }); };
+    var pares = function (o, ordena) { var ks = Object.keys(o); if (ordena) ks.sort(); return ks.map(function (k) { return [k, o[k]]; }); };
+    var linhas = [["indicador", "valor"], ["periodo_dias", periodo], ["avisos_no_periodo", I3.total], ["entregas", I3.entregues], ["tempo_medio_ate_entrega_dias", n2(I3.mediaDias, 1)], ["percentual_entregas_ate_7_dias", n2(I3.pctAte7, 0)], ["em_atraso", I3.atrasadas], ["cancelados", I3.canceladas], []]
+      .concat([["falhas_por_insumo", "quantidade"]], pares(I3.porInsumo), [[]])
+      .concat([["falhas_por_microarea", "quantidade"]], pares(I3.porMicroarea, true), [[]])
+      .concat([["recorrencia_90_dias_paciente", "avisos"]], pares(I3.recorrencia), [[]])
+      .concat([["protocolo", "paciente", "microarea", "insumo", "categoria", "data_falta", "aberto_em", "status", "em_atraso", "prioridade"]], I3.lista.map(function (n) { var p = paciente(n.pacienteId) || {}; return [n.id, n.pacienteId, p.microarea, n.insumo, CATEGORIAS[n.categoria].nome, n.dataFalta, n.criadoEm, n.status, emAtraso(n) ? "sim" : "nao", prioridade(n).total]; }));
+    // célula iniciada por = + - @ vira fórmula no Excel; o apóstrofo a mantém como texto
+    var cel = function (c) { var t = String(c == null ? "" : c); return '"' + (/^[=+\-@\t\r]/.test(t) ? "'" + t : t).replace(/"/g, '""') + '"'; };
+    return "﻿" + linhas.map(function (l) { return l.map(cel).join(";"); }).join("\r\n");
+  }
+
   // ---------- ações (retornam Promise com { ok } ou { erro }) ----------
   function registrar(d) {
     return pedir("POST", "avisos", { pacienteId: d.pacienteId, insumo: d.insumo, categoria: d.categoria, dataFalta: d.dataFalta, observacao: d.observacao }).then(function (r) {
@@ -108,6 +123,6 @@
     visiveis: visiveis, pacientesDe: pacientesDe, abertaPara: abertaPara, registrar: registrar, proximo: proximo, avancar: avancar, semSucesso: semSucesso,
     podeCancelar: podeCancelar, cancelar: cancelar, cadastrarPaciente: cadastrarPaciente, convidar: convidar, aceitarConvite: aceitarConvite,
     salvarConta: salvarConta, salvarPrazos: salvarPrazos, alternarConta: alternarConta, normaliza: normaliza, qtdMedicamentos: qtdMedicamentos,
-    entrar: entrar, sessao: sessao, tocarSessao: tocarSessao, sair: sair, indicadores: indicadores
+    entrar: entrar, sessao: sessao, tocarSessao: tocarSessao, sair: sair, indicadores: indicadores, csvIndicadores: csvIndicadores
   };
 })();

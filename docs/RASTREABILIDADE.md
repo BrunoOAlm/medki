@@ -2,7 +2,7 @@
 
 Fonte dos requisitos: [REQUISITOS_CONSULTADOS.md](REQUISITOS_CONSULTADOS.md) (RN01–RN09, RF01–RF16, RNF01–RNF09).
 
-**Requisitos prioritários.** São os que o servidor garante no fluxo principal do BPMN (registrar, priorizar, atender, acompanhar): RF01–RF14, RNF05 e RNF07. RF15–RF16 ficam fora desta matriz porque são calculados no navegador (ver [Lacunas](#lacunas)).
+**Requisitos prioritários.** São os que o servidor garante no fluxo principal do BPMN (registrar, priorizar, atender, acompanhar): RF01–RF14, RNF05 e RNF07. RF15–RF16 também estão na matriz, mas são calculados no navegador sobre os dados que a API devolve (ver [Lacunas](#lacunas)).
 
 Camadas do backend, como no README:
 
@@ -12,7 +12,7 @@ Camadas do backend, como no README:
 
 ## Matriz
 
-Testes: `T:` = `care/tests/test_api.py`, `D:` = `care/tests/test_domain.py`, `CT-xx` = `care/tests/test_rastreabilidade.py`.
+Testes: `T:` = `care/tests/test_api.py`, `D:` = `care/tests/test_domain.py`, `CT-xx` = `care/tests/test_rastreabilidade.py`, `JS:` = `scripts/test_indicadores.cjs`.
 
 | Requisito | Regra | Onde a regra é aplicada | Endpoint | Casos de teste |
 | --- | --- | --- | --- | --- |
@@ -30,6 +30,8 @@ Testes: `T:` = `care/tests/test_api.py`, `D:` = `care/tests/test_domain.py`, `CT
 | RF12 Cancelar | RN07 | `services.transition` (`cancel`: Farmácia em Pendente/Em separação com motivo; notificante autor só em Pendente) | `POST /api/avisos/<id>/status` `acao=cancelar` | **CT-02**, **CT-03**; T: `test_rn07_notificante_cancela_o_proprio_pendente`; D: `test_unauthorized_transitions_and_cancellations`, `test_notifier_only_cancels_own_pending` |
 | RF13 Acompanhar | RN09 | `selectors.notifications_for`, `History` | `GET /api/estado` (`historico`) | **CT-01**; T: `test_rn09_visibilidade_por_perfil`; D: `test_isolation_and_registration_roles` |
 | RF14 Marcar atraso | RN08 | `services.deadline`, `Notification.overdue`; prazos da unidade em `api.prazos` | `GET /api/estado` (`atraso`), `POST /api/prazos` | D: `test_deadlines_weekend_boundary_and_overdue`; T: `test_rf02_contas_e_rn08_prazos_so_para_o_responsavel` |
+| RF15 Painel de indicadores | RN08 (prazo de 7 dias), RN09 (só a unidade da Farmácia) | `indicadores()` em `assets/js/dados.js`, sobre os avisos que `selectors.notifications_for` libera | `GET /api/estado` | JS: média, percentual em até 7 dias, falhas por insumo e microárea, recorrência em 90 dias, período sem entregas |
+| RF16 Exportar relatório | — | `csvIndicadores()` em `assets/js/dados.js` (CSV); PDF pela impressão do navegador | `GET /api/estado` | JS: linhas do CSV, BOM UTF-8, fórmula neutralizada; PDF sem teste automatizado |
 | RNF05 Controle de acesso | RN01, RN09 | `require_role`, seletores por perfil, CSRF | todos | **CT-03**; T: `test_historico_nao_muda_e_api_exige_csrf` |
 | RNF07 Histórico imutável | RN09 | `History.save/delete`, gatilhos da migração `0002_history_immutable` | — | D: `test_history_immutable_even_queryset_and_sql`; T: `test_historico_nao_muda_e_api_exige_csrf` |
 
@@ -91,6 +93,6 @@ Situação: **aprovado**.
 
 ## Lacunas
 
-- **RF15–RF16 (indicadores e exportação).** Calculados no navegador (`assets/js/dados.js`, `assets/js/app.js`) a partir de `GET /api/estado`. Não há endpoint próprio nem teste automatizado; a verificação é manual no painel.
+- **RF15–RF16 (indicadores e exportação).** Calculados no navegador (`assets/js/dados.js`) a partir de `GET /api/estado`, sem endpoint próprio. O cálculo e o CSV têm teste (`scripts/test_indicadores.cjs`); o PDF sai pela impressão do navegador e é conferido manualmente.
 - **RF08–RF09 pela API.** A ordenação e os filtros mostrados na tela rodam em `assets/js/dados.js`. `selectors.queue` aplica as mesmas regras no servidor e está testado, mas não é chamado por nenhum endpoint.
 - Os RNF de interface (RNF02, RNF03, RNF08, RNF09) não têm caso de teste automatizado; a situação está no README.
